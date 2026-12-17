@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Builders;
 using EventHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -5,11 +6,19 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Testcontainers.PostgreSql;
 
 namespace EventHub.Tests.Integration.Infrastructure;
 
-public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Program>
+public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:16-alpine")
+        .WithDatabase("eventhub_tests")
+        .WithUsername("postgres")
+        .WithPassword("postgres")
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("pg_isready", "-U", "postgres"))
+        .Build();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -18,7 +27,7 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
             services.RemoveAll<AppDbContext>();
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
-            services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase("EventHubTests"));
+            services.AddDbContext<AppDbContext>(options => options.UseNpgsql(_container.GetConnectionString()));
         });
     }
 
@@ -27,7 +36,7 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.EnsureDeletedAsync();
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
     }
 
     public async Task ExecuteDbContextAsync(Func<AppDbContext, Task> action)
@@ -40,5 +49,13 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
     {
         using var scope = Services.CreateScope();
         return await action(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    public Task InitializeAsync() => _container.StartAsync();
+
+    Task IAsyncLifetime.DisposeAsync()
+    {
+        Dispose();
+        return _container.DisposeAsync().AsTask();
     }
 }

@@ -25,7 +25,6 @@ public abstract class IntegrationTestBase : IAsyncLifetime
     {
         return Factory.ExecuteDbContextAsync(async db =>
         {
-            var category = db.Categories.FirstOrDefault(x => x.Id == 1);
             var eventItem = new Event
             {
                 Title = title,
