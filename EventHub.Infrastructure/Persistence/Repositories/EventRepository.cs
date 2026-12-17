@@ -38,4 +38,7 @@ public sealed class EventRepository(AppDbContext db) : IEventRepository
         await db.SaveChangesAsync(ct);
         return true;
     }
+
+    public Task<bool> CategoryExistsAsync(int categoryId, CancellationToken ct) =>
+        db.Categories.AnyAsync(x => x.Id == categoryId, ct);
 }

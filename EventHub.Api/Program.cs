@@ -1,3 +1,4 @@
+using EventHub.Api.Middleware;
 using EventHub.Application.Interfaces;
 using EventHub.Application.Services;
 using EventHub.Domain.Interfaces;
@@ -12,6 +13,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is missing.");
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Type = null);
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseNpgsql(connectionString);
@@ -24,6 +26,9 @@ builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<RegistrationService>();
 
 var app = builder.Build();
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseStatusCodePages();
 
 app.MapControllers();
 
