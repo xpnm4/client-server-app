@@ -1,3 +1,15 @@
 namespace EventHub.Application.DTOs;
 
+/// <summary>Повна інформація про подію разом із реєстраціями.</summary>
+/// <param name="Id">Ідентифікатор події.</param>
+/// <param name="Title">Назва.</param>
+/// <param name="Description">Опис, може бути відсутній.</param>
+/// <param name="Location">Місце проведення.</param>
+/// <param name="Date">Початок події в UTC.</param>
+/// <param name="Capacity">Кількість місць.</param>
+/// <param name="Organizer">Організатор.</param>
+/// <param name="CategoryId">Ідентифікатор категорії.</param>
+/// <param name="CategoryName">Назва категорії.</param>
+/// <param name="CreatedAt">Час створення в UTC.</param>
+/// <param name="Registrations">Реєстрації, від новіших до старіших.</param>
 public sealed record EventDetailDto(int Id, string Title, string? Description, string Location, DateTimeOffset Date, int Capacity, string Organizer, int CategoryId, string CategoryName, DateTimeOffset CreatedAt, IReadOnlyList<RegistrationDto> Registrations);

@@ -41,8 +41,29 @@ public sealed class RegistrationService(IEventRepository events, IRegistrationRe
         return Map(registration);
     }
 
+    public async Task<RegistrationDto> GetByIdAsync(int eventId, int id, CancellationToken ct) =>
+        Map(await registrations.GetByIdAsync(eventId, id, ct) ?? throw RegistrationNotFound(eventId, id));
+
+    public async Task<RegistrationDto> UpdateAsync(int eventId, int id, UpdateRegistrationRequest request, CancellationToken ct)
+    {
+        var registration = await registrations.GetByIdAsync(eventId, id, ct) ?? throw RegistrationNotFound(eventId, id);
+        registration.AttendeeName = request.AttendeeName.Trim();
+        registration.Status = Enum.Parse<RegistrationStatus>(request.Status, ignoreCase: true);
+        await registrations.SaveChangesAsync(ct);
+        return Map(registration);
+    }
+
+    public async Task DeleteAsync(int eventId, int id, CancellationToken ct)
+    {
+        var registration = await registrations.GetByIdAsync(eventId, id, ct) ?? throw RegistrationNotFound(eventId, id);
+        await registrations.DeleteAsync(registration, ct);
+    }
+
     public static RegistrationDto Map(Registration r) =>
         new(r.Id, r.EventId, r.AttendeeName, r.AttendeeEmail, r.Status.ToString().ToLowerInvariant(), r.RegisteredAt);
+
+    private static NotFoundException RegistrationNotFound(int eventId, int id) =>
+        new($"Registration with id '{id}' does not exist for event '{eventId}'.");
 
     private static NotFoundException NotFound(int id) => new($"Event with id '{id}' does not exist.");
 }
