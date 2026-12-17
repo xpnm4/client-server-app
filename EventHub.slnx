@@ -3,4 +3,5 @@
   <Project Path="EventHub.Application/EventHub.Application.csproj" />
   <Project Path="EventHub.Domain/EventHub.Domain.csproj" />
   <Project Path="EventHub.Infrastructure/EventHub.Infrastructure.csproj" />
+  <Project Path="EventHub.Tests/EventHub.Tests.csproj" />
 </Solution>
