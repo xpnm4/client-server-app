@@ -6,12 +6,6 @@ namespace EventHub.Infrastructure.Persistence.Repositories;
 
 public sealed class EventRepository(AppDbContext db) : IEventRepository
 {
-    public async Task<IReadOnlyList<Event>> GetAllAsync(CancellationToken ct) =>
-        await db.Events.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
-
-    public async Task<IReadOnlyList<Event>> SearchAsync(string title, CancellationToken ct) =>
-        await db.Events.AsNoTracking().Where(x => EF.Functions.ILike(x.Title, $"%{title}%")).OrderBy(x => x.Id).ToListAsync(ct);
-
     public Task<Event?> GetByIdAsync(int id, CancellationToken ct) =>
         db.Events.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
 
