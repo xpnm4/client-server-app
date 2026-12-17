@@ -1,45 +1,45 @@
-using EventHub.Api.Contracts;
-using EventHub.Api.Models;
-using EventHub.Api.Services;
+using EventHub.Application.DTOs;
+using EventHub.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EventHub.Api.Controllers;
 
 [ApiController]
 [Route("events")]
-public sealed class EventsController(IEventStore store) : ControllerBase
+public sealed class EventsController(EventService service) : ControllerBase
 {
     [HttpGet]
-    public IActionResult GetAll() => Ok(store.GetAll());
+    public async Task<IActionResult> GetAll(CancellationToken ct) => Ok(await service.GetAllAsync(ct));
 
     [HttpGet("search")]
-    public IActionResult Search([FromQuery] string? title)
+    public async Task<IActionResult> Search([FromQuery] string? title, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(title)) return BadRequest(new { error = "title is required" });
-        return Ok(store.Search(title));
+        return Ok(await service.SearchAsync(title, ct));
     }
 
     [HttpGet("{id:int}")]
-    public IActionResult GetById(int id)
+    public async Task<IActionResult> GetById(int id, CancellationToken ct)
     {
-        var item = store.GetById(id);
+        var item = await service.GetByIdAsync(id, ct);
         return item is null ? NotFound() : Ok(item);
     }
 
     [HttpPost]
-    public ActionResult<Event> Create(EventRequest request)
+    public async Task<ActionResult<EventDto>> Create(EventRequest request, CancellationToken ct)
     {
-        var created = store.Add(request);
+        var created = await service.CreateAsync(request, ct);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     [HttpPut("{id:int}")]
-    public ActionResult<Event> Update(int id, EventRequest request)
+    public async Task<ActionResult<EventDto>> Update(int id, EventRequest request, CancellationToken ct)
     {
-        var updated = store.Update(id, request);
+        var updated = await service.UpdateAsync(id, request, ct);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id) => store.Delete(id) ? NoContent() : NotFound();
+    public async Task<IActionResult> Delete(int id, CancellationToken ct) =>
+        await service.DeleteAsync(id, ct) ? NoContent() : NotFound();
 }

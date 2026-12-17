@@ -1,3 +1,6 @@
 <Solution>
   <Project Path="EventHub.Api/EventHub.Api.csproj" />
+  <Project Path="EventHub.Application/EventHub.Application.csproj" />
+  <Project Path="EventHub.Domain/EventHub.Domain.csproj" />
+  <Project Path="EventHub.Infrastructure/EventHub.Infrastructure.csproj" />
 </Solution>
