@@ -12,4 +12,5 @@ namespace EventHub.Application.DTOs;
 /// <param name="CategoryName">Назва категорії.</param>
 /// <param name="RegistrationCount">Кількість активних (не скасованих) реєстрацій.</param>
 /// <param name="CreatedAt">Час створення в UTC.</param>
-public sealed record EventDto(int Id, string Title, string? Description, string Location, DateTimeOffset Date, int Capacity, string Organizer, int CategoryId, string CategoryName, int RegistrationCount, DateTimeOffset CreatedAt);
+/// <param name="CoverImageUrl">Адреса обкладинки або null, якщо її немає.</param>
+public sealed record EventDto(int Id, string Title, string? Description, string Location, DateTimeOffset Date, int Capacity, string Organizer, int CategoryId, string CategoryName, int RegistrationCount, DateTimeOffset CreatedAt, string? CoverImageUrl);

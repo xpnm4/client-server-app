@@ -5,3 +5,4 @@ obj/
 TestResults/
 coverage/
 appsettings.Development.local.json
+EventHub.Api/wwwroot/uploads/

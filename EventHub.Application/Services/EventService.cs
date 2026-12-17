@@ -1,12 +1,13 @@
 using EventHub.Application.DTOs;
 using EventHub.Application.Interfaces;
+using EventHub.Application.Validation;
 using EventHub.Domain.Entities;
 using EventHub.Domain.Exceptions;
 using EventHub.Domain.Interfaces;
 
 namespace EventHub.Application.Services;
 
-public sealed class EventService(IEventRepository repository, IEventQueries queries)
+public sealed class EventService(IEventRepository repository, IEventQueries queries, ICoverImageStorage coverImageStorage, CoverImageUploadValidator coverImageUploadValidator)
 {
     public Task<PagedResult<EventDto>> GetPageAsync(EventQueryParameters parameters, CancellationToken ct) =>
         queries.GetPageAsync(parameters, ct);
@@ -37,7 +38,51 @@ public sealed class EventService(IEventRepository repository, IEventQueries quer
 
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
+        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
         if (!await repository.DeleteAsync(id, ct)) throw NotFound(id);
+        if (!string.IsNullOrWhiteSpace(eventItem.CoverImagePath))
+            await coverImageStorage.DeleteAsync(eventItem.CoverImagePath);
+    }
+
+    public async Task<EventDetailDto> UploadCoverAsync(int id, CoverImageUpload? upload, CancellationToken ct)
+    {
+        var extension = coverImageUploadValidator.ValidateAndGetExtension(upload);
+        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        var previousCover = eventItem.CoverImagePath;
+        var newCover = await coverImageStorage.SaveAsync(upload!.Content, extension);
+
+        try
+        {
+            await repository.UpdateCoverAsync(id, newCover, ct);
+        }
+        catch
+        {
+            await coverImageStorage.DeleteAsync(newCover);
+            throw;
+        }
+
+        if (!string.IsNullOrWhiteSpace(previousCover))
+            await coverImageStorage.DeleteAsync(previousCover);
+
+        return await GetByIdAsync(id, ct);
+    }
+
+    public async Task<CoverImageFile> GetCoverAsync(int id, CancellationToken ct)
+    {
+        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        if (string.IsNullOrWhiteSpace(eventItem.CoverImagePath))
+            throw new NotFoundException($"Event with id '{id}' does not have a cover image.");
+        return await coverImageStorage.OpenReadAsync(eventItem.CoverImagePath)
+            ?? throw new NotFoundException($"The cover image for event with id '{id}' is unavailable.");
+    }
+
+    public async Task DeleteCoverAsync(int id, CancellationToken ct)
+    {
+        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        if (string.IsNullOrWhiteSpace(eventItem.CoverImagePath))
+            throw new NotFoundException($"Event with id '{id}' does not have a cover image.");
+        await repository.UpdateCoverAsync(id, null, ct);
+        await coverImageStorage.DeleteAsync(eventItem.CoverImagePath);
     }
 
     private async Task EnsureCategoryAsync(int categoryId, CancellationToken ct)

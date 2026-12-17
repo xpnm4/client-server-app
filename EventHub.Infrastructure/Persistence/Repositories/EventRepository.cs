@@ -39,6 +39,15 @@ public sealed class EventRepository(AppDbContext db) : IEventRepository
         return true;
     }
 
+    public async Task<bool> UpdateCoverAsync(int id, string? coverImagePath, CancellationToken ct)
+    {
+        var existing = await db.Events.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (existing is null) return false;
+        existing.CoverImagePath = coverImagePath;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     public Task<bool> CategoryExistsAsync(int categoryId, CancellationToken ct) =>
         db.Categories.AnyAsync(x => x.Id == categoryId, ct);
 }
