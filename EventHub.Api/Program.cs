@@ -1,6 +1,8 @@
+using EventHub.Application.Interfaces;
 using EventHub.Application.Services;
 using EventHub.Domain.Interfaces;
 using EventHub.Infrastructure.Persistence;
+using EventHub.Infrastructure.Persistence.Queries;
 using EventHub.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +18,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     if (builder.Environment.IsDevelopment()) options.LogTo(Console.WriteLine, LogLevel.Information);
 });
 builder.Services.AddScoped<IEventRepository, EventRepository>();
+builder.Services.AddScoped<IRegistrationRepository, RegistrationRepository>();
+builder.Services.AddScoped<IEventQueries, EventQueries>();
 builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<RegistrationService>();
 
 var app = builder.Build();
 

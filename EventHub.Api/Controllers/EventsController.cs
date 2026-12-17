@@ -9,13 +9,14 @@ namespace EventHub.Api.Controllers;
 public sealed class EventsController(EventService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken ct) => Ok(await service.GetAllAsync(ct));
+    public async Task<IActionResult> GetAll([FromQuery] EventQueryParameters query, CancellationToken ct) =>
+        Ok(await service.GetPageAsync(query, ct));
 
     [HttpGet("search")]
     public async Task<IActionResult> Search([FromQuery] string? title, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(title)) return BadRequest(new { error = "title is required" });
-        return Ok(await service.SearchAsync(title, ct));
+        return Ok((await service.SearchAsync(title, ct)).Items);
     }
 
     [HttpGet("{id:int}")]
@@ -26,14 +27,14 @@ public sealed class EventsController(EventService service) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<EventDto>> Create(EventRequest request, CancellationToken ct)
+    public async Task<ActionResult<EventDetailDto>> Create(EventRequest request, CancellationToken ct)
     {
         var created = await service.CreateAsync(request, ct);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     [HttpPut("{id:int}")]
-    public async Task<ActionResult<EventDto>> Update(int id, EventRequest request, CancellationToken ct)
+    public async Task<ActionResult<EventDetailDto>> Update(int id, EventRequest request, CancellationToken ct)
     {
         var updated = await service.UpdateAsync(id, request, ct);
         return updated is null ? NotFound() : Ok(updated);

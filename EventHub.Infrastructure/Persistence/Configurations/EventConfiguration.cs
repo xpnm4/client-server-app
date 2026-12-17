@@ -12,6 +12,7 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(x => x.Title).HasMaxLength(200).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(4_000);
         builder.Property(x => x.Location).HasMaxLength(500).IsRequired();
+        builder.HasIndex(x => x.Location);
         builder.Property(x => x.Date).IsRequired();
         builder.Property(x => x.Capacity).IsRequired();
         builder.Property(x => x.Organizer).HasMaxLength(100).IsRequired().HasDefaultValue("EventHub");
