@@ -8,4 +8,5 @@ public interface IEventRepository
     Task AddAsync(Event eventItem, CancellationToken cancellationToken);
     Task<bool> UpdateAsync(Event eventItem, CancellationToken cancellationToken);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken);
+    Task<bool> CategoryExistsAsync(int categoryId, CancellationToken cancellationToken);
 }

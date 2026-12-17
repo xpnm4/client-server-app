@@ -136,7 +136,8 @@ namespace EventHub.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EventId");
+                    b.HasIndex("EventId", "AttendeeEmail")
+                        .IsUnique();
 
                     b.ToTable("Registrations");
                 });
