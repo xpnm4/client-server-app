@@ -78,6 +78,56 @@ public sealed class EventsController(EventService service) : ControllerBase
     public async Task<ActionResult<EventDetailDto>> Update(int id, CreateEventRequest request, CancellationToken ct) =>
         Ok(await service.UpdateAsync(id, request, ct));
 
+    /// <summary>Завантажує або замінює обкладинку події (JPEG чи PNG).</summary>
+    /// <remarks>Файл передається в полі cover запиту multipart/form-data. Попередня обкладинка видаляється.</remarks>
+    /// <param name="id">Ідентифікатор події.</param>
+    /// <param name="cover">Файл зображення, до 5 МБ.</param>
+    /// <param name="ct">Токен скасування запиту.</param>
+    /// <response code="200">Обкладинку збережено, у відповіді є coverImageUrl.</response>
+    /// <response code="400">Файл порожній, завеликий або має непідтримуваний тип.</response>
+    /// <response code="404">Подію не знайдено.</response>
+    [HttpPost("{id:int}/cover")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType<EventDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<ActionResult<EventDetailDto>> UploadCover(int id, IFormFile? cover, CancellationToken ct)
+    {
+        await using var content = cover?.OpenReadStream();
+        var upload = cover is null ? null : new CoverImageUpload(content!, cover.FileName, cover.ContentType, cover.Length);
+        return Ok(await service.UploadCoverAsync(id, upload, ct));
+    }
+
+    /// <summary>Повертає обкладинку події.</summary>
+    /// <param name="id">Ідентифікатор події.</param>
+    /// <param name="ct">Токен скасування запиту.</param>
+    /// <response code="200">Зображення з Content-Type image/jpeg або image/png.</response>
+    /// <response code="404">Подію або обкладинку не знайдено.</response>
+    [HttpGet("{id:int}/cover")]
+    [Produces("image/jpeg", "image/png")]
+    [ProducesResponseType<FileStreamResult>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> GetCover(int id, CancellationToken ct)
+    {
+        var cover = await service.GetCoverAsync(id, ct);
+        return File(cover.Content, cover.ContentType, enableRangeProcessing: true);
+    }
+
+    /// <summary>Видаляє обкладинку події.</summary>
+    /// <remarks>Якщо в події немає обкладинки, повертається 404.</remarks>
+    /// <param name="id">Ідентифікатор події.</param>
+    /// <param name="ct">Токен скасування запиту.</param>
+    /// <response code="204">Обкладинку видалено, coverImageUrl тепер null.</response>
+    /// <response code="404">Подію не знайдено або в неї немає обкладинки.</response>
+    [HttpDelete("{id:int}/cover")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> DeleteCover(int id, CancellationToken ct)
+    {
+        await service.DeleteCoverAsync(id, ct);
+        return NoContent();
+    }
+
     /// <summary>Видаляє подію разом із її реєстраціями.</summary>
     /// <param name="id">Ідентифікатор події.</param>
     /// <param name="ct">Токен скасування запиту.</param>

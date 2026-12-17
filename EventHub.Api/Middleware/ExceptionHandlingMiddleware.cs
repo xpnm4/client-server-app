@@ -27,6 +27,7 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
             NotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
             ConflictException => (StatusCodes.Status409Conflict, "Resource conflict"),
             ValidationException => (StatusCodes.Status422UnprocessableEntity, "Business rule violation"),
+            InvalidFileUploadException => (StatusCodes.Status400BadRequest, "Invalid cover image"),
             EventAlreadyStartedException => (StatusCodes.Status422UnprocessableEntity, "Registration closed"),
             _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred")
         };

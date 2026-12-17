@@ -44,7 +44,8 @@ public sealed class EventQueries(AppDbContext db) : IEventQueries
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(e => new EventDto(e.Id, e.Title, e.Description, e.Location, e.Date, e.Capacity, e.Organizer, e.CategoryId, e.Category.Name,
-                e.Registrations.Count(r => r.Status != RegistrationStatus.Cancelled), e.CreatedAt))
+                e.Registrations.Count(r => r.Status != RegistrationStatus.Cancelled), e.CreatedAt,
+                e.CoverImagePath == null ? null : "/events/" + e.Id + "/cover"))
             .ToListAsync(ct);
 
         return new PagedResult<EventDto>(items, total, page, pageSize);
@@ -54,11 +55,12 @@ public sealed class EventQueries(AppDbContext db) : IEventQueries
     {
         var e = await db.Events.AsNoTracking()
             .Where(x => x.Id == id)
-            .Select(x => new { x.Id, x.Title, x.Description, x.Location, x.Date, x.Capacity, x.Organizer, x.CategoryId, CategoryName = x.Category.Name, x.CreatedAt })
+            .Select(x => new { x.Id, x.Title, x.Description, x.Location, x.Date, x.Capacity, x.Organizer, x.CategoryId, CategoryName = x.Category.Name, x.CreatedAt, x.CoverImagePath })
             .FirstOrDefaultAsync(ct);
         if (e is null) return null;
         var registrations = await GetRegistrationsAsync(id, ct);
-        return new EventDetailDto(e.Id, e.Title, e.Description, e.Location, e.Date, e.Capacity, e.Organizer, e.CategoryId, e.CategoryName, e.CreatedAt, registrations);
+        return new EventDetailDto(e.Id, e.Title, e.Description, e.Location, e.Date, e.Capacity, e.Organizer, e.CategoryId, e.CategoryName, e.CreatedAt,
+            e.CoverImagePath == null ? null : $"/events/{e.Id}/cover", registrations);
     }
 
     public async Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(int eventId, CancellationToken ct)

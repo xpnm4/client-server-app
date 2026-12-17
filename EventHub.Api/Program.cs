@@ -1,11 +1,16 @@
 using EventHub.Api.Middleware;
+using EventHub.Api.Options;
+using EventHub.Api.Storage;
 using EventHub.Application.Interfaces;
 using EventHub.Application.Services;
+using EventHub.Application.Validation;
 using EventHub.Domain.Interfaces;
 using EventHub.Infrastructure.Persistence;
 using EventHub.Infrastructure.Persistence.Queries;
 using EventHub.Infrastructure.Persistence.Repositories;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,6 +34,20 @@ builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ICategoryQueries, CategoryQueries>();
 builder.Services.AddScoped<CategoryService>();
+builder.Services
+    .AddOptions<FileStorageOptions>()
+    .Bind(builder.Configuration.GetSection(FileStorageOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.UploadPath), "FileStorage:UploadPath is required.")
+    .Validate(options => options.MaxFileSizeMb is > 0 and <= 100, "FileStorage:MaxFileSizeMb must be between 1 and 100.")
+    .ValidateOnStart();
+builder.Services.Configure<FormOptions>(options =>
+{
+    var maxFileSizeMb = builder.Configuration.GetValue<int?>($"{FileStorageOptions.SectionName}:MaxFileSizeMb") ?? 5;
+    options.MultipartBodyLengthLimit = maxFileSizeMb * 1024L * 1024L;
+});
+builder.Services.AddSingleton<ICoverImageStorage, LocalCoverImageStorage>();
+builder.Services.AddSingleton(serviceProvider =>
+    new CoverImageUploadValidator(serviceProvider.GetRequiredService<IOptions<FileStorageOptions>>().Value.MaxFileSizeMb));
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -52,6 +71,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "EventHub API v1"));
 }
 
+app.UseStaticFiles();
 app.MapControllers();
 
 app.Run();

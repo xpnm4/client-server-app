@@ -19,9 +19,13 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
         .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("pg_isready", "-U", "postgres"))
         .Build();
 
+    private readonly string _uploadDirectory = Path.Combine(Path.GetTempPath(), "eventhub-tests", Guid.NewGuid().ToString("N"));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("FileStorage:UploadPath", _uploadDirectory);
+        builder.UseSetting("FileStorage:MaxFileSizeMb", "5");
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<AppDbContext>();
@@ -37,7 +41,11 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.EnsureDeletedAsync();
         await db.Database.MigrateAsync();
+        if (Directory.Exists(_uploadDirectory)) Directory.Delete(_uploadDirectory, true);
     }
+
+    public IReadOnlyList<string> GetUploadedFiles() =>
+        Directory.Exists(_uploadDirectory) ? Directory.GetFiles(_uploadDirectory) : [];
 
     public async Task ExecuteDbContextAsync(Func<AppDbContext, Task> action)
     {
@@ -56,6 +64,7 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
     Task IAsyncLifetime.DisposeAsync()
     {
         Dispose();
+        if (Directory.Exists(_uploadDirectory)) Directory.Delete(_uploadDirectory, true);
         return _container.DisposeAsync().AsTask();
     }
 }
