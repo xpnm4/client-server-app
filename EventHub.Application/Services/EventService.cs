@@ -37,7 +37,7 @@ public sealed class EventService(
     public async Task<EventDetailDto> UpdateAsync(int id, CreateEventRequest request, CancellationToken ct)
     {
         await EnsureCategoryAsync(request.CategoryId, ct);
-        var existing = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        var existing = await GetRequiredEventAsync(id, ct);
         var item = new Event { Id = id, Latitude = existing.Latitude, Longitude = existing.Longitude };
         if (!AddressNormalizer.AreEquivalent(existing.Location, request.Location))
         {
@@ -52,7 +52,7 @@ public sealed class EventService(
 
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
-        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        var eventItem = await GetRequiredEventAsync(id, ct);
         if (!await repository.DeleteAsync(id, ct)) throw NotFound(id);
         if (!string.IsNullOrWhiteSpace(eventItem.CoverImagePath))
             await coverImageStorage.DeleteAsync(eventItem.CoverImagePath);
@@ -61,7 +61,7 @@ public sealed class EventService(
     public async Task<EventDetailDto> UploadCoverAsync(int id, CoverImageUpload? upload, CancellationToken ct)
     {
         var extension = coverImageUploadValidator.ValidateAndGetExtension(upload);
-        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        var eventItem = await GetRequiredEventAsync(id, ct);
         var previousCover = eventItem.CoverImagePath;
         var newCover = await coverImageStorage.SaveAsync(upload!.Content, extension);
 
@@ -83,7 +83,7 @@ public sealed class EventService(
 
     public async Task<CoverImageFile> GetCoverAsync(int id, CancellationToken ct)
     {
-        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        var eventItem = await GetRequiredEventAsync(id, ct);
         if (string.IsNullOrWhiteSpace(eventItem.CoverImagePath))
             throw new NotFoundException($"Event with id '{id}' does not have a cover image.");
         return await coverImageStorage.OpenReadAsync(eventItem.CoverImagePath)
@@ -92,7 +92,7 @@ public sealed class EventService(
 
     public async Task DeleteCoverAsync(int id, CancellationToken ct)
     {
-        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        var eventItem = await GetRequiredEventAsync(id, ct);
         if (string.IsNullOrWhiteSpace(eventItem.CoverImagePath))
             throw new NotFoundException($"Event with id '{id}' does not have a cover image.");
         await repository.UpdateCoverAsync(id, null, ct);
@@ -107,7 +107,7 @@ public sealed class EventService(
 
     public async Task<WeatherForecastDto> GetWeatherAsync(int id, CancellationToken ct)
     {
-        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        var eventItem = await GetRequiredEventAsync(id, ct);
         if (eventItem.Latitude is null || eventItem.Longitude is null)
             throw new NotFoundException($"Event with id '{id}' does not have coordinates.");
 
@@ -126,6 +126,9 @@ public sealed class EventService(
         item.Organizer = r.Organizer.Trim();
         item.CategoryId = r.CategoryId;
     }
+
+    private async Task<Event> GetRequiredEventAsync(int id, CancellationToken ct) =>
+        await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
 
     private static NotFoundException NotFound(int id) => new($"Event with id '{id}' does not exist.");
 }
