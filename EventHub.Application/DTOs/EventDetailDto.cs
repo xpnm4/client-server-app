@@ -5,6 +5,8 @@ namespace EventHub.Application.DTOs;
 /// <param name="Title">Назва.</param>
 /// <param name="Description">Опис, може бути відсутній.</param>
 /// <param name="Location">Місце проведення.</param>
+/// <param name="Latitude">Широта або null, якщо координати не знайдено.</param>
+/// <param name="Longitude">Довгота або null, якщо координати не знайдено.</param>
 /// <param name="Date">Початок події в UTC.</param>
 /// <param name="Capacity">Кількість місць.</param>
 /// <param name="Organizer">Організатор.</param>
@@ -13,4 +15,4 @@ namespace EventHub.Application.DTOs;
 /// <param name="CreatedAt">Час створення в UTC.</param>
 /// <param name="CoverImageUrl">Адреса обкладинки або null, якщо її немає.</param>
 /// <param name="Registrations">Реєстрації, від новіших до старіших.</param>
-public sealed record EventDetailDto(int Id, string Title, string? Description, string Location, DateTimeOffset Date, int Capacity, string Organizer, int CategoryId, string CategoryName, DateTimeOffset CreatedAt, string? CoverImageUrl, IReadOnlyList<RegistrationDto> Registrations);
+public sealed record EventDetailDto(int Id, string Title, string? Description, string Location, double? Latitude, double? Longitude, DateTimeOffset Date, int Capacity, string Organizer, int CategoryId, string CategoryName, DateTimeOffset CreatedAt, string? CoverImageUrl, IReadOnlyList<RegistrationDto> Registrations);

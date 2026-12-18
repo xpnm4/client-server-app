@@ -13,6 +13,7 @@ public sealed class OpenApiOptionsTests
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=localhost;Database=unused;Username=unused;Password=unused");
+            builder.UseSetting("Geocoding:ApiKey", "test-key");
             builder.UseSetting("OpenApi:Title", title);
         });
 

@@ -6,6 +6,8 @@ public sealed class Event
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string Location { get; set; } = string.Empty;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public DateTimeOffset Date { get; set; }
     public int Capacity { get; set; }
     public string Organizer { get; set; } = string.Empty;
