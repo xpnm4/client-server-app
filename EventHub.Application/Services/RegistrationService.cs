@@ -1,3 +1,4 @@
+using EventHub.Application.Authorization;
 using EventHub.Application.BackgroundJobs;
 using EventHub.Application.DTOs;
 using EventHub.Application.Exceptions;
@@ -14,24 +15,31 @@ public sealed class RegistrationService(
     IEventQueries queries,
     IBackgroundTaskQueue taskQueue,
     IJobStatusStore jobStatusStore,
-    IRegistrationConfirmationSender confirmationSender)
+    IRegistrationConfirmationSender confirmationSender,
+    IUserRepository userRepository)
 {
-    public async Task<IReadOnlyList<RegistrationDto>> GetByEventAsync(int eventId, CancellationToken ct)
+    public async Task<IReadOnlyList<RegistrationDto>> GetByEventAsync(int eventId, CurrentActor actor, CancellationToken ct)
     {
-        _ = await events.GetByIdAsync(eventId, ct) ?? throw NotFound(eventId);
-        return await queries.GetRegistrationsAsync(eventId, ct);
+        var eventItem = await events.GetByIdAsync(eventId, ct) ?? throw NotFound(eventId);
+        var canReadEvent = CanReadEvent(eventItem, actor);
+        if (!canReadEvent && !actor.Has(Authority.RegistrationsReadOwn))
+            throw new ForbiddenException("You cannot read registrations for this event.");
+        return await queries.GetRegistrationsAsync(eventId, canReadEvent ? null : actor.UserId, ct);
     }
 
-    public async Task<CreateRegistrationResponse> CreateAsync(int eventId, CreateRegistrationRequest request, CancellationToken ct)
+    public async Task<CreateRegistrationResponse> CreateAsync(int eventId, CurrentActor actor, CancellationToken ct)
     {
+        actor.Require(Authority.RegistrationsCreateOwn);
+        var user = await userRepository.GetByIdAsync(actor.UserId, ct)
+            ?? throw new NotFoundException("The authenticated account no longer exists.");
         var eventItem = await events.GetByIdAsync(eventId, ct) ?? throw NotFound(eventId);
 
         if (eventItem.Date <= DateTimeOffset.UtcNow)
             throw new EventAlreadyStartedException(eventId);
 
-        var email = request.AttendeeEmail.Trim().ToLowerInvariant();
-        if (await registrations.ExistsAsync(eventId, email, ct))
-            throw new ConflictException("This attendee is already registered for the event.");
+        var email = user.Email;
+        if (await registrations.ExistsAsync(eventId, actor.UserId, ct))
+            throw new ConflictException($"Attendee '{user.Email}' is already registered for event '{eventId}'.");
 
         if (await registrations.CountActiveByEventIdAsync(eventId, ct) >= eventItem.Capacity)
             throw new ValidationException("The event is at full capacity.");
@@ -39,7 +47,8 @@ public sealed class RegistrationService(
         var registration = new Registration
         {
             EventId = eventId,
-            AttendeeName = request.AttendeeName.Trim(),
+            UserId = actor.UserId,
+            AttendeeName = user.FirstName,
             AttendeeEmail = email,
             Status = RegistrationStatus.Pending,
             RegisteredAt = DateTimeOffset.UtcNow
@@ -79,11 +88,19 @@ public sealed class RegistrationService(
         }
     }
 
-    public async Task<RegistrationDto> GetByIdAsync(int eventId, int id, CancellationToken ct) =>
-        Map(await registrations.GetByIdAsync(eventId, id, ct) ?? throw RegistrationNotFound(eventId, id));
-
-    public async Task<RegistrationDto> UpdateAsync(int eventId, int id, UpdateRegistrationRequest request, CancellationToken ct)
+    public async Task<RegistrationDto> GetByIdAsync(int eventId, int id, CurrentActor actor, CancellationToken ct)
     {
+        var eventItem = await events.GetByIdAsync(eventId, ct) ?? throw NotFound(eventId);
+        var registration = await registrations.GetByIdAsync(eventId, id, ct) ?? throw RegistrationNotFound(eventId, id);
+        var ownRow = actor.Has(Authority.RegistrationsReadOwn) && registration.UserId == actor.UserId;
+        if (!CanReadEvent(eventItem, actor) && !ownRow)
+            throw new ForbiddenException("You cannot read this registration.");
+        return Map(registration);
+    }
+
+    public async Task<RegistrationDto> UpdateAsync(int eventId, int id, UpdateRegistrationRequest request, CurrentActor actor, CancellationToken ct)
+    {
+        await RequireEventManagerAsync(eventId, actor, ct);
         var registration = await registrations.GetByIdAsync(eventId, id, ct) ?? throw RegistrationNotFound(eventId, id);
         registration.AttendeeName = request.AttendeeName.Trim();
         registration.Status = Enum.Parse<RegistrationStatus>(request.Status, ignoreCase: true);
@@ -91,10 +108,21 @@ public sealed class RegistrationService(
         return Map(registration);
     }
 
-    public async Task DeleteAsync(int eventId, int id, CancellationToken ct)
+    public async Task DeleteAsync(int eventId, int id, CurrentActor actor, CancellationToken ct)
     {
+        await RequireEventManagerAsync(eventId, actor, ct);
         var registration = await registrations.GetByIdAsync(eventId, id, ct) ?? throw RegistrationNotFound(eventId, id);
         await registrations.DeleteAsync(registration, ct);
+    }
+
+    private static bool CanReadEvent(Event eventItem, CurrentActor actor) =>
+        actor.Has(Authority.RegistrationsReadAny) ||
+        (actor.Has(Authority.RegistrationsReadEvent) && eventItem.OrganizerId == actor.UserId);
+
+    private async Task RequireEventManagerAsync(int eventId, CurrentActor actor, CancellationToken ct)
+    {
+        var eventItem = await events.GetByIdAsync(eventId, ct) ?? throw NotFound(eventId);
+        actor.RequireOwnerOrAny(eventItem.OrganizerId, Authority.EventsUpdateOwn, Authority.EventsUpdateAny);
     }
 
     public static RegistrationDto Map(Registration r) =>

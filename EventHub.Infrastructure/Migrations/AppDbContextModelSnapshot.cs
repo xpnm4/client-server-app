@@ -101,6 +101,9 @@ namespace EventHub.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasDefaultValue("EventHub");
 
+                    b.Property<Guid?>("OrganizerId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -109,6 +112,8 @@ namespace EventHub.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Location");
+
+                    b.HasIndex("OrganizerId");
 
                     b.HasIndex("Date", "Id");
 
@@ -179,7 +184,12 @@ namespace EventHub.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex("EventId", "AttendeeEmail")
                         .IsUnique();
@@ -249,7 +259,14 @@ namespace EventHub.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("EventHub.Domain.Entities.User", "OrganizerUser")
+                        .WithMany("OrganizedEvents")
+                        .HasForeignKey("OrganizerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Category");
+
+                    b.Navigation("OrganizerUser");
                 });
 
             modelBuilder.Entity("EventHub.Domain.Entities.RefreshToken", b =>
@@ -271,7 +288,14 @@ namespace EventHub.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EventHub.Domain.Entities.User", "User")
+                        .WithMany("Registrations")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Event");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EventHub.Domain.Entities.UserRoleAssignment", b =>
@@ -295,6 +319,10 @@ namespace EventHub.Infrastructure.Migrations
 
             modelBuilder.Entity("EventHub.Domain.Entities.User", b =>
                 {
+                    b.Navigation("OrganizedEvents");
+
+                    b.Navigation("Registrations");
+
                     b.Navigation("Roles");
                 });
 #pragma warning restore 612, 618

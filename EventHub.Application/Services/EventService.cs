@@ -1,3 +1,4 @@
+using EventHub.Application.Authorization;
 using EventHub.Application.DTOs;
 using EventHub.Application.Interfaces;
 using EventHub.Application.Validation;
@@ -13,7 +14,8 @@ public sealed class EventService(
     ICoverImageStorage coverImageStorage,
     CoverImageUploadValidator coverImageUploadValidator,
     IGeocodingService geocodingService,
-    IWeatherForecastService weatherForecastService)
+    IWeatherForecastService weatherForecastService,
+    IUserRepository userRepository)
 {
     public Task<PagedResult<EventDto>> GetPageAsync(EventQueryParameters parameters, CancellationToken ct) =>
         queries.GetPageAsync(parameters, ct);
@@ -24,21 +26,25 @@ public sealed class EventService(
     public Task<PagedResult<EventDto>> SearchAsync(string title, CancellationToken ct) =>
         queries.GetPageAsync(new EventQueryParameters { Search = title, PageSize = 100 }, ct);
 
-    public async Task<EventDetailDto> CreateAsync(CreateEventRequest request, CancellationToken ct)
+    public async Task<EventDetailDto> CreateAsync(CreateEventRequest request, CurrentActor actor, CancellationToken ct)
     {
+        actor.Require(Authority.EventsCreate);
+        if (await userRepository.GetByIdAsync(actor.UserId, ct) is null)
+            throw new NotFoundException("The authenticated account no longer exists.");
         await EnsureCategoryAsync(request.CategoryId, ct);
         var coordinates = await geocodingService.GeocodeAsync(request.Location, ct);
-        var item = new Event { Latitude = coordinates?.Latitude, Longitude = coordinates?.Longitude };
+        var item = new Event { Latitude = coordinates?.Latitude, Longitude = coordinates?.Longitude, OrganizerId = actor.UserId };
         Apply(item, request);
         await repository.AddAsync(item, ct);
         return await GetByIdAsync(item.Id, ct);
     }
 
-    public async Task<EventDetailDto> UpdateAsync(int id, CreateEventRequest request, CancellationToken ct)
+    public async Task<EventDetailDto> UpdateAsync(int id, CreateEventRequest request, CurrentActor actor, CancellationToken ct)
     {
-        await EnsureCategoryAsync(request.CategoryId, ct);
         var existing = await GetRequiredEventAsync(id, ct);
-        var item = new Event { Id = id, Latitude = existing.Latitude, Longitude = existing.Longitude };
+        actor.RequireOwnerOrAny(existing.OrganizerId, Authority.EventsUpdateOwn, Authority.EventsUpdateAny);
+        await EnsureCategoryAsync(request.CategoryId, ct);
+        var item = new Event { Id = id, Latitude = existing.Latitude, Longitude = existing.Longitude, OrganizerId = existing.OrganizerId };
         if (!AddressNormalizer.AreEquivalent(existing.Location, request.Location))
         {
             var coordinates = await geocodingService.GeocodeAsync(request.Location, ct);
@@ -50,18 +56,20 @@ public sealed class EventService(
         return await GetByIdAsync(id, ct);
     }
 
-    public async Task DeleteAsync(int id, CancellationToken ct)
+    public async Task DeleteAsync(int id, CurrentActor actor, CancellationToken ct)
     {
+        actor.Require(Authority.EventsDeleteAny);
         var eventItem = await GetRequiredEventAsync(id, ct);
         if (!await repository.DeleteAsync(id, ct)) throw NotFound(id);
         if (!string.IsNullOrWhiteSpace(eventItem.CoverImagePath))
             await coverImageStorage.DeleteAsync(eventItem.CoverImagePath);
     }
 
-    public async Task<EventDetailDto> UploadCoverAsync(int id, CoverImageUpload? upload, CancellationToken ct)
+    public async Task<EventDetailDto> UploadCoverAsync(int id, CoverImageUpload? upload, CurrentActor actor, CancellationToken ct)
     {
-        var extension = coverImageUploadValidator.ValidateAndGetExtension(upload);
         var eventItem = await GetRequiredEventAsync(id, ct);
+        actor.RequireOwnerOrAny(eventItem.OrganizerId, Authority.EventsCoverOwn, Authority.EventsCoverAny);
+        var extension = coverImageUploadValidator.ValidateAndGetExtension(upload);
         var previousCover = eventItem.CoverImagePath;
         var newCover = await coverImageStorage.SaveAsync(upload!.Content, extension);
 
@@ -90,9 +98,10 @@ public sealed class EventService(
             ?? throw new NotFoundException($"The cover image for event with id '{id}' is unavailable.");
     }
 
-    public async Task DeleteCoverAsync(int id, CancellationToken ct)
+    public async Task DeleteCoverAsync(int id, CurrentActor actor, CancellationToken ct)
     {
         var eventItem = await GetRequiredEventAsync(id, ct);
+        actor.RequireOwnerOrAny(eventItem.OrganizerId, Authority.EventsCoverOwn, Authority.EventsCoverAny);
         if (string.IsNullOrWhiteSpace(eventItem.CoverImagePath))
             throw new NotFoundException($"Event with id '{id}' does not have a cover image.");
         await repository.UpdateCoverAsync(id, null, ct);

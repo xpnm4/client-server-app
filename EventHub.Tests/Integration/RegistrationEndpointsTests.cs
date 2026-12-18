@@ -14,38 +14,38 @@ public sealed class RegistrationEndpointsTests(EventHubWebApplicationFactory fac
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
-        await SignInAsync();
+        await SignInAsAdminAsync();
     }
 
     [Fact]
-    public async Task CreateRegistration_WithFreeSeat_ReturnsCreatedAndPersistsNormalizedData()
+    public async Task CreateRegistration_WithFreeSeat_TakesAttendeeFromProfile()
     {
         var eventId = await SeedEventAsync();
 
         var response = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
-            new CreateRegistrationRequest { AttendeeName = "    Oksana   ", AttendeeEmail = "   OKSANA@EXAMPLE.COM   " });
+            new { attendeeName = "Hacker", attendeeEmail = "victim@example.com", userId = Guid.NewGuid() });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal($"/events/{eventId}/registrations", response.Headers.Location?.OriginalString);
         var created = await response.Content.ReadFromJsonAsync<CreateRegistrationResponse>();
         Assert.NotNull(created);
         var body = created.Registration;
-        Assert.Equal("Oksana", body.AttendeeName);
-        Assert.Equal("oksana@example.com", body.AttendeeEmail);
+        Assert.Equal("Test", body.AttendeeName);
+        Assert.Equal("admin@test.com", body.AttendeeEmail);
         Assert.Equal("pending", body.Status);
         Assert.Equal("done", await WaitForFinalJobStatusAsync(created.JobId));
         var saved = await Factory.ExecuteDbContextAsync(db => db.Registrations.AsNoTracking().SingleAsync());
-        Assert.Equal("oksana@example.com", saved.AttendeeEmail);
+        var userId = await Factory.ExecuteDbContextAsync(db => db.Users.Where(u => u.Email == "admin@test.com").Select(u => u.Id).SingleAsync());
+        Assert.Equal(userId, saved.UserId);
     }
 
     [Fact]
     public async Task CreateRegistration_WhenEmailAlreadyRegistered_ReturnsConflict()
     {
         var eventId = await SeedEventAsync();
-        await SeedRegistrationAsync(eventId, "student@example.com");
+        await Client.PostAsync($"/events/{eventId}/registrations", null);
 
-        var response = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
-            new CreateRegistrationRequest { AttendeeName = "Same attendee", AttendeeEmail = " STUDENT@EXAMPLE.COM " });
+        var response = await Client.PostAsync($"/events/{eventId}/registrations", null);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
@@ -62,7 +62,7 @@ public sealed class RegistrationEndpointsTests(EventHubWebApplicationFactory fac
         await SeedRegistrationAsync(eventId, "first@example.com");
 
         var response = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
-            new CreateRegistrationRequest { AttendeeName = "Second", AttendeeEmail = "second@example.com" });
+            new { });
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -82,13 +82,13 @@ public sealed class RegistrationEndpointsTests(EventHubWebApplicationFactory fac
         await SeedRegistrationAsync(eventId, "first@example.com", RegistrationStatus.Cancelled);
 
         var response = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
-            new CreateRegistrationRequest { AttendeeName = "Second", AttendeeEmail = "second@example.com" });
+            new { });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var active = await Factory.ExecuteDbContextAsync(db =>
             db.Registrations.AsNoTracking().Where(x => x.EventId == eventId && x.Status != RegistrationStatus.Cancelled).ToListAsync());
         var registration = Assert.Single(active);
-        Assert.Equal("second@example.com", registration.AttendeeEmail);
+        Assert.Equal("admin@test.com", registration.AttendeeEmail);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class RegistrationEndpointsTests(EventHubWebApplicationFactory fac
         var eventId = await SeedEventAsync(daysFromNow: -1);
 
         var response = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
-            new CreateRegistrationRequest { AttendeeName = "Late", AttendeeEmail = "late@example.com" });
+            new { });
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
@@ -105,23 +105,10 @@ public sealed class RegistrationEndpointsTests(EventHubWebApplicationFactory fac
     }
 
     [Fact]
-    public async Task CreateRegistration_WithInvalidEmail_ReturnsBadRequest()
-    {
-        var eventId = await SeedEventAsync();
-
-        var response = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
-            new CreateRegistrationRequest { AttendeeName = "Bad", AttendeeEmail = "not-an-email" });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
-        Assert.Contains("AttendeeEmail", problem!.Errors.Keys);
-    }
-
-    [Fact]
     public async Task CreateRegistration_ForMissingEvent_ReturnsNotFound()
     {
         var response = await Client.PostAsJsonAsync("/events/12345/registrations",
-            new CreateRegistrationRequest { AttendeeName = "Nobody", AttendeeEmail = "nobody@example.com" });
+            new { });
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -168,10 +155,10 @@ public sealed class RegistrationEndpointsTests(EventHubWebApplicationFactory fac
     {
         var eventId = await SeedEventAsync();
 
-        var failedResponse = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
-            new CreateRegistrationRequest { AttendeeName = "Broken", AttendeeEmail = "broken@fail.test" });
-        var okResponse = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
-            new CreateRegistrationRequest { AttendeeName = "Taras", AttendeeEmail = "taras@example.com" });
+        await SignInAsync("broken@fail.test");
+        var failedResponse = await Client.PostAsync($"/events/{eventId}/registrations", null);
+        await SignInAsync("taras@example.com");
+        var okResponse = await Client.PostAsync($"/events/{eventId}/registrations", null);
 
         Assert.Equal(HttpStatusCode.Created, failedResponse.StatusCode);
         Assert.Equal(HttpStatusCode.Created, okResponse.StatusCode);

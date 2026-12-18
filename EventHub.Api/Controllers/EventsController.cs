@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
+using EventHub.Api.Configuration;
 using EventHub.Application.DTOs;
 using EventHub.Application.Services;
+using EventHub.Domain.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -52,16 +54,17 @@ public sealed class EventsController(EventService service) : ControllerBase
     /// <response code="400">Неправильні дані запиту.</response>
     /// <response code="422">Категорії не існує.</response>
     /// <response code="401">Потрібен вхід (Bearer токен).</response>
-    [Authorize]
+    [Authorize(Policy = nameof(Authority.EventsCreate))]
     [HttpPost]
     [Consumes("application/json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType<EventDetailDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public async Task<ActionResult<EventDetailDto>> Create(CreateEventRequest request, CancellationToken ct)
     {
-        var created = await service.CreateAsync(request, ct);
+        var created = await service.CreateAsync(request, User.ToActor(), ct);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
@@ -73,14 +76,17 @@ public sealed class EventsController(EventService service) : ControllerBase
     /// <response code="400">Неправильні дані запиту.</response>
     /// <response code="404">Подію не знайдено.</response>
     /// <response code="422">Категорії не існує.</response>
+    [Authorize(Policy = "EventsUpdate")]
     [HttpPut("{id:int}")]
     [Consumes("application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType<EventDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public async Task<ActionResult<EventDetailDto>> Update(int id, CreateEventRequest request, CancellationToken ct) =>
-        Ok(await service.UpdateAsync(id, request, ct));
+        Ok(await service.UpdateAsync(id, request, User.ToActor(), ct));
 
     /// <summary>Завантажує або замінює обкладинку події (JPEG чи PNG).</summary>
     /// <remarks>Файл передається в полі cover запиту multipart/form-data. Попередня обкладинка видаляється.</remarks>
@@ -90,7 +96,10 @@ public sealed class EventsController(EventService service) : ControllerBase
     /// <response code="200">Обкладинку збережено, у відповіді є coverImageUrl.</response>
     /// <response code="400">Файл порожній, завеликий або має непідтримуваний тип.</response>
     /// <response code="404">Подію не знайдено.</response>
+    [Authorize(Policy = "EventsCover")]
     [HttpPost("{id:int}/cover")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [Consumes("multipart/form-data")]
     [ProducesResponseType<EventDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -99,7 +108,7 @@ public sealed class EventsController(EventService service) : ControllerBase
     {
         await using var content = cover?.OpenReadStream();
         var upload = cover is null ? null : new CoverImageUpload(content!, cover.FileName, cover.ContentType, cover.Length);
-        return Ok(await service.UploadCoverAsync(id, upload, ct));
+        return Ok(await service.UploadCoverAsync(id, upload, User.ToActor(), ct));
     }
 
     /// <summary>Повертає обкладинку події.</summary>
@@ -123,12 +132,15 @@ public sealed class EventsController(EventService service) : ControllerBase
     /// <param name="ct">Токен скасування запиту.</param>
     /// <response code="204">Обкладинку видалено, coverImageUrl тепер null.</response>
     /// <response code="404">Подію не знайдено або в неї немає обкладинки.</response>
+    [Authorize(Policy = "EventsCover")]
     [HttpDelete("{id:int}/cover")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> DeleteCover(int id, CancellationToken ct)
     {
-        await service.DeleteCoverAsync(id, ct);
+        await service.DeleteCoverAsync(id, User.ToActor(), ct);
         return NoContent();
     }
 
@@ -137,12 +149,15 @@ public sealed class EventsController(EventService service) : ControllerBase
     /// <param name="ct">Токен скасування запиту.</param>
     /// <response code="204">Подію видалено.</response>
     /// <response code="404">Подію не знайдено.</response>
+    [Authorize(Policy = nameof(Authority.EventsDeleteAny))]
     [HttpDelete("{id:int}")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
-        await service.DeleteAsync(id, ct);
+        await service.DeleteAsync(id, User.ToActor(), ct);
         return NoContent();
     }
 

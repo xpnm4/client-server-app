@@ -1,5 +1,5 @@
+using EventHub.Application.Authorization;
 using EventHub.Application.BackgroundJobs;
-using EventHub.Application.DTOs;
 using EventHub.Application.Interfaces;
 using EventHub.Application.Services;
 using EventHub.Domain.Entities;
@@ -11,8 +11,12 @@ namespace EventHub.Tests.Unit;
 public sealed class RegistrationServiceTests
 {
     [Fact]
-    public async Task CreateAsync_WithFreeSeat_NormalizesEmailAndSavesRegistration()
+    public async Task CreateAsync_WithFreeSeat_TakesAttendeeFromProfile()
     {
+        var user = new User { Email = "student@example.com", FirstName = "Oksana", LastName = "Koval" };
+        var actor = new CurrentActor(user.Id, [nameof(Authority.RegistrationsCreateOwn)]);
+        var users = new Mock<IUserRepository>();
+        users.Setup(r => r.GetByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
         var eventRepository = new Mock<IEventRepository>();
         eventRepository
             .Setup(r => r.GetByIdAsync(7, It.IsAny<CancellationToken>()))
@@ -20,7 +24,7 @@ public sealed class RegistrationServiceTests
 
         var registrationRepository = new Mock<IRegistrationRepository>();
         registrationRepository
-            .Setup(r => r.ExistsAsync(7, "student@example.com", It.IsAny<CancellationToken>()))
+            .Setup(r => r.ExistsAsync(7, user.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
         registrationRepository
             .Setup(r => r.CountActiveByEventIdAsync(7, It.IsAny<CancellationToken>()))
@@ -47,13 +51,9 @@ public sealed class RegistrationServiceTests
         sender.Setup(s => s.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         var service = new RegistrationService(eventRepository.Object, registrationRepository.Object, Mock.Of<IEventQueries>(),
-            queue.Object, statusStore.Object, sender.Object);
+            queue.Object, statusStore.Object, sender.Object, users.Object);
 
-        var result = await service.CreateAsync(7, new CreateRegistrationRequest
-        {
-            AttendeeName = "    Oksana   ",
-            AttendeeEmail = "   STUDENT@EXAMPLE.COM   "
-        }, CancellationToken.None);
+        var result = await service.CreateAsync(7, actor, CancellationToken.None);
 
         Assert.Equal(jobId, result.JobId);
         Assert.Equal("Oksana", result.Registration.AttendeeName);
@@ -61,6 +61,7 @@ public sealed class RegistrationServiceTests
         Assert.Equal("pending", result.Registration.Status);
         Assert.NotNull(saved);
         Assert.Equal(7, saved.EventId);
+        Assert.Equal(user.Id, saved.UserId);
         registrationRepository.Verify(r => r.AddAsync(It.IsAny<Registration>(), It.IsAny<CancellationToken>()), Times.Once);
         sender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
 

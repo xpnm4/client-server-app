@@ -11,6 +11,12 @@ namespace EventHub.Tests.Integration;
 [Collection(IntegrationTestCollection.Name)]
 public sealed class CoverImageEndpointsTests(EventHubWebApplicationFactory factory) : IntegrationTestBase(factory)
 {
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await SignInAsAdminAsync();
+    }
+
     private static readonly byte[] PngBytes = [137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3];
 
     private static MultipartFormDataContent CreateCoverRequest(byte[] content, string fileName, string contentType)

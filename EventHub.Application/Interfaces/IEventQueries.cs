@@ -6,5 +6,5 @@ public interface IEventQueries
 {
     Task<PagedResult<EventDto>> GetPageAsync(EventQueryParameters parameters, CancellationToken cancellationToken);
     Task<EventDetailDto?> GetDetailAsync(int id, CancellationToken cancellationToken);
-    Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(int eventId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(int eventId, Guid? userId, CancellationToken cancellationToken);
 }

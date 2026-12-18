@@ -1,5 +1,6 @@
 using EventHub.Api.Middleware;
 using EventHub.Api.Options;
+using EventHub.Domain.Interfaces;
 using EventHub.Infrastructure.Persistence;
 using Microsoft.Extensions.Options;
 
@@ -21,6 +22,20 @@ public static class ApplicationBuilderExtensions
             app.Configuration.GetValue("PerformanceSeed:EventCount", 100_000),
             app.Configuration.GetValue("PerformanceSeed:BatchSize", 2_000),
             app.Configuration.GetValue<bool>("PerformanceSeed:Reset"));
+        return true;
+    }
+
+    public static async Task<bool> GrantAdminIfRequestedAsync(this WebApplication app)
+    {
+        var email = app.Configuration["GrantAdmin"];
+        if (string.IsNullOrWhiteSpace(email))
+            return false;
+
+        using var scope = app.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        if (!await users.GrantAdminAsync(email.Trim().ToLowerInvariant()))
+            throw new InvalidOperationException($"Account '{email}' does not exist.");
+        Console.WriteLine($"Admin role granted to {email}.");
         return true;
     }
 

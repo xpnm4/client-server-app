@@ -12,7 +12,7 @@ public sealed class GeocodingEndpointsTests(EventHubWebApplicationFactory factor
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
-        await SignInAsync();
+        await SignInAsAdminAsync();
     }
 
     private static CreateEventRequest NewEvent(string location) => new()

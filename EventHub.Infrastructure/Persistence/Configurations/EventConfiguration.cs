@@ -21,6 +21,7 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(x => x.Date).IsRequired();
         builder.Property(x => x.Capacity).IsRequired();
         builder.Property(x => x.Organizer).HasMaxLength(100).IsRequired().HasDefaultValue("EventHub");
+        builder.HasOne(x => x.OrganizerUser).WithMany(x => x.OrganizedEvents).HasForeignKey(x => x.OrganizerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.Category).WithMany(x => x.Events).HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
     }
 }

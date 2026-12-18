@@ -52,6 +52,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<AuthService>();
+        services.AddScoped<UserRoleService>();
         services.AddEventHubAuthentication(configuration);
         services.AddScoped<PerformanceDataSeeder>();
         services.AddScoped<IRegistrationRepository, RegistrationRepository>();

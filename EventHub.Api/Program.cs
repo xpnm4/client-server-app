@@ -10,7 +10,7 @@ builder.Services.AddEventHubDocumentation();
 
 var app = builder.Build();
 
-if (await app.SeedPerformanceDataIfRequestedAsync())
+if (await app.SeedPerformanceDataIfRequestedAsync() || await app.GrantAdminIfRequestedAsync())
     return;
 
 app.UseEventHubPipeline();
