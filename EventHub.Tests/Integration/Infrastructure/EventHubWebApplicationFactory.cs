@@ -24,6 +24,7 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=localhost;Database=unused;Username=unused;Password=unused");
         builder.UseSetting("FileStorage:UploadPath", _uploadDirectory);
         builder.UseSetting("FileStorage:MaxFileSizeMb", "5");
         builder.ConfigureServices(services =>
