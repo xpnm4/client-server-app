@@ -1,3 +1,4 @@
+using EventHub.Application.BackgroundJobs;
 using EventHub.Application.DTOs;
 using EventHub.Application.Exceptions;
 using EventHub.Application.Interfaces;
@@ -7,7 +8,13 @@ using EventHub.Domain.Interfaces;
 
 namespace EventHub.Application.Services;
 
-public sealed class RegistrationService(IEventRepository events, IRegistrationRepository registrations, IEventQueries queries)
+public sealed class RegistrationService(
+    IEventRepository events,
+    IRegistrationRepository registrations,
+    IEventQueries queries,
+    IBackgroundTaskQueue taskQueue,
+    IJobStatusStore jobStatusStore,
+    IRegistrationConfirmationSender confirmationSender)
 {
     public async Task<IReadOnlyList<RegistrationDto>> GetByEventAsync(int eventId, CancellationToken ct)
     {
@@ -15,7 +22,7 @@ public sealed class RegistrationService(IEventRepository events, IRegistrationRe
         return await queries.GetRegistrationsAsync(eventId, ct);
     }
 
-    public async Task<RegistrationDto> CreateAsync(int eventId, CreateRegistrationRequest request, CancellationToken ct)
+    public async Task<CreateRegistrationResponse> CreateAsync(int eventId, CreateRegistrationRequest request, CancellationToken ct)
     {
         var eventItem = await events.GetByIdAsync(eventId, ct) ?? throw NotFound(eventId);
 
@@ -38,7 +45,38 @@ public sealed class RegistrationService(IEventRepository events, IRegistrationRe
             RegisteredAt = DateTimeOffset.UtcNow
         };
         await registrations.AddAsync(registration, ct);
-        return Map(registration);
+
+        var jobId = jobStatusStore.CreateJob();
+        var statusStore = jobStatusStore;
+        var sender = confirmationSender;
+        await taskQueue.QueueAsync(token => ProcessConfirmationJobAsync(jobId, email, statusStore, sender, token));
+
+        return new CreateRegistrationResponse(Map(registration), jobId);
+    }
+
+    private static async Task ProcessConfirmationJobAsync(
+        Guid jobId,
+        string attendeeEmail,
+        IJobStatusStore statusStore,
+        IRegistrationConfirmationSender sender,
+        CancellationToken cancellationToken)
+    {
+        statusStore.SetStatus(jobId, BackgroundJobStatus.Processing);
+        try
+        {
+            await sender.SendAsync(attendeeEmail, cancellationToken);
+            statusStore.SetStatus(jobId, BackgroundJobStatus.Done);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            statusStore.SetStatus(jobId, BackgroundJobStatus.Cancelled);
+            throw;
+        }
+        catch
+        {
+            statusStore.SetStatus(jobId, BackgroundJobStatus.Failed);
+            throw;
+        }
     }
 
     public async Task<RegistrationDto> GetByIdAsync(int eventId, int id, CancellationToken ct) =>

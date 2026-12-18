@@ -21,11 +21,13 @@ public sealed class RegistrationEndpointsTests(EventHubWebApplicationFactory fac
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal($"/events/{eventId}/registrations", response.Headers.Location?.OriginalString);
-        var body = await response.Content.ReadFromJsonAsync<RegistrationDto>();
-        Assert.NotNull(body);
+        var created = await response.Content.ReadFromJsonAsync<CreateRegistrationResponse>();
+        Assert.NotNull(created);
+        var body = created.Registration;
         Assert.Equal("Oksana", body.AttendeeName);
         Assert.Equal("oksana@example.com", body.AttendeeEmail);
         Assert.Equal("pending", body.Status);
+        Assert.Equal("done", await WaitForFinalJobStatusAsync(created.JobId));
         var saved = await Factory.ExecuteDbContextAsync(db => db.Registrations.AsNoTracking().SingleAsync());
         Assert.Equal("oksana@example.com", saved.AttendeeEmail);
     }
@@ -153,5 +155,43 @@ public sealed class RegistrationEndpointsTests(EventHubWebApplicationFactory fac
         Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, deleteAgain.StatusCode);
         Assert.Equal(0, await Factory.ExecuteDbContextAsync(db => db.Registrations.CountAsync()));
+    }
+
+    [Fact]
+    public async Task ConfirmationJob_WhenSenderFails_IsFailedAndNextJobIsDone()
+    {
+        var eventId = await SeedEventAsync();
+
+        var failedResponse = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
+            new CreateRegistrationRequest { AttendeeName = "Broken", AttendeeEmail = "broken@fail.test" });
+        var okResponse = await Client.PostAsJsonAsync($"/events/{eventId}/registrations",
+            new CreateRegistrationRequest { AttendeeName = "Taras", AttendeeEmail = "taras@example.com" });
+
+        Assert.Equal(HttpStatusCode.Created, failedResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, okResponse.StatusCode);
+        var failed = await failedResponse.Content.ReadFromJsonAsync<CreateRegistrationResponse>();
+        var ok = await okResponse.Content.ReadFromJsonAsync<CreateRegistrationResponse>();
+        Assert.Equal("failed", await WaitForFinalJobStatusAsync(failed!.JobId));
+        Assert.Equal("done", await WaitForFinalJobStatusAsync(ok!.JobId));
+    }
+
+    [Fact]
+    public async Task GetJob_WithUnknownId_ReturnsNotFound()
+    {
+        var response = await Client.GetAsync($"/jobs/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    private async Task<string> WaitForFinalJobStatusAsync(Guid jobId)
+    {
+        for (var attempt = 0; attempt < 50; attempt++)
+        {
+            var job = await Client.GetFromJsonAsync<JobStatusDto>($"/jobs/{jobId}");
+            if (job!.Status is "done" or "failed" or "cancelled") return job.Status;
+            await Task.Delay(100);
+        }
+        return "timeout";
     }
 }
