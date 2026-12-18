@@ -1,3 +1,4 @@
+using EventHub.Api.BackgroundJobs;
 using EventHub.Api.Middleware;
 using EventHub.Api.Options;
 using EventHub.Api.Storage;
@@ -49,6 +50,10 @@ builder.Services.AddScoped<IRegistrationRepository, RegistrationRepository>();
 builder.Services.AddScoped<IEventQueries, EventQueries>();
 builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<RegistrationService>();
+builder.Services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();
+builder.Services.AddSingleton<IJobStatusStore, InMemoryJobStatusStore>();
+builder.Services.AddSingleton<IRegistrationConfirmationSender, LoggingRegistrationConfirmationSender>();
+builder.Services.AddHostedService<BackgroundTaskWorker>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ICategoryQueries, CategoryQueries>();
 builder.Services.AddScoped<CategoryService>();

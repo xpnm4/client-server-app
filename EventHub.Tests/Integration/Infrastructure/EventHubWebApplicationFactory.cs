@@ -1,4 +1,5 @@
 using DotNet.Testcontainers.Builders;
+using EventHub.Application.Interfaces;
 using EventHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -33,6 +34,8 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => options.UseNpgsql(_container.GetConnectionString()));
+            services.RemoveAll<IRegistrationConfirmationSender>();
+            services.AddSingleton<IRegistrationConfirmationSender>(new TestRegistrationConfirmationSender());
         });
     }
 
@@ -67,5 +70,13 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
         Dispose();
         if (Directory.Exists(_uploadDirectory)) Directory.Delete(_uploadDirectory, true);
         return _container.DisposeAsync().AsTask();
+    }
+
+    private sealed class TestRegistrationConfirmationSender : IRegistrationConfirmationSender
+    {
+        public Task SendAsync(string attendeeEmail, CancellationToken cancellationToken) =>
+            attendeeEmail.EndsWith("@fail.test", StringComparison.OrdinalIgnoreCase)
+                ? throw new InvalidOperationException("Simulated confirmation failure.")
+                : Task.CompletedTask;
     }
 }

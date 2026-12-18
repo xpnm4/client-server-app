@@ -38,19 +38,19 @@ public sealed class RegistrationsController(RegistrationService service) : Contr
     /// <param name="eventId">Ідентифікатор події.</param>
     /// <param name="request">Ім'я та email відвідувача.</param>
     /// <param name="ct">Токен скасування запиту.</param>
-    /// <response code="201">Реєстрацію створено.</response>
+    /// <response code="201">Реєстрацію створено, підтвердження поставлено в чергу (jobId).</response>
     /// <response code="400">Неправильні дані запиту.</response>
     /// <response code="404">Подію не знайдено.</response>
     /// <response code="409">Цей email уже зареєстровано на подію.</response>
     /// <response code="422">Місць немає або подія вже почалася.</response>
     [HttpPost]
     [Consumes("application/json")]
-    [ProducesResponseType<RegistrationDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<CreateRegistrationResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
-    public async Task<ActionResult<RegistrationDto>> Create(int eventId, CreateRegistrationRequest request, CancellationToken ct)
+    public async Task<ActionResult<CreateRegistrationResponse>> Create(int eventId, CreateRegistrationRequest request, CancellationToken ct)
     {
         var created = await service.CreateAsync(eventId, request, ct);
         return Created($"/events/{eventId}/registrations", created);

@@ -1,3 +1,4 @@
+using EventHub.Application.BackgroundJobs;
 using EventHub.Application.DTOs;
 using EventHub.Application.Interfaces;
 using EventHub.Application.Services;
@@ -31,7 +32,22 @@ public sealed class RegistrationServiceTests
             .Callback<Registration, CancellationToken>((registration, _) => saved = registration)
             .Returns(Task.CompletedTask);
 
-        var service = new RegistrationService(eventRepository.Object, registrationRepository.Object, Mock.Of<IEventQueries>());
+        Func<CancellationToken, Task>? queued = null;
+        var queue = new Mock<IBackgroundTaskQueue>();
+        queue.Setup(q => q.QueueAsync(It.IsAny<Func<CancellationToken, Task>>()))
+            .Callback<Func<CancellationToken, Task>>(workItem => queued = workItem)
+            .Returns(ValueTask.CompletedTask);
+        var jobId = Guid.NewGuid();
+        var statuses = new List<BackgroundJobStatus>();
+        var statusStore = new Mock<IJobStatusStore>();
+        statusStore.Setup(s => s.CreateJob()).Returns(jobId);
+        statusStore.Setup(s => s.SetStatus(jobId, It.IsAny<BackgroundJobStatus>()))
+            .Callback<Guid, BackgroundJobStatus>((_, status) => statuses.Add(status));
+        var sender = new Mock<IRegistrationConfirmationSender>();
+        sender.Setup(s => s.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        var service = new RegistrationService(eventRepository.Object, registrationRepository.Object, Mock.Of<IEventQueries>(),
+            queue.Object, statusStore.Object, sender.Object);
 
         var result = await service.CreateAsync(7, new CreateRegistrationRequest
         {
@@ -39,11 +55,19 @@ public sealed class RegistrationServiceTests
             AttendeeEmail = "   STUDENT@EXAMPLE.COM   "
         }, CancellationToken.None);
 
-        Assert.Equal("Oksana", result.AttendeeName);
-        Assert.Equal("student@example.com", result.AttendeeEmail);
-        Assert.Equal("pending", result.Status);
+        Assert.Equal(jobId, result.JobId);
+        Assert.Equal("Oksana", result.Registration.AttendeeName);
+        Assert.Equal("student@example.com", result.Registration.AttendeeEmail);
+        Assert.Equal("pending", result.Registration.Status);
         Assert.NotNull(saved);
         Assert.Equal(7, saved.EventId);
         registrationRepository.Verify(r => r.AddAsync(It.IsAny<Registration>(), It.IsAny<CancellationToken>()), Times.Once);
+        sender.Verify(s => s.SendAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        Assert.NotNull(queued);
+        await queued(CancellationToken.None);
+
+        Assert.Equal([BackgroundJobStatus.Processing, BackgroundJobStatus.Done], statuses);
+        sender.Verify(s => s.SendAsync("student@example.com", It.IsAny<CancellationToken>()), Times.Once);
     }
 }
