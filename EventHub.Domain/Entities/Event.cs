@@ -15,5 +15,7 @@ public sealed class Event
     public int CategoryId { get; set; }
     public Category Category { get; set; } = null!;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public Guid? OrganizerId { get; set; }
+    public User? OrganizerUser { get; set; }
     public ICollection<Registration> Registrations { get; set; } = [];
 }

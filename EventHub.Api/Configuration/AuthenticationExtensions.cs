@@ -1,5 +1,6 @@
 using System.Text;
 using EventHub.Application.Interfaces;
+using EventHub.Domain.Entities;
 using EventHub.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
@@ -43,7 +44,21 @@ public static class AuthenticationExtensions
                     RoleClaimType = "role"
                 };
             });
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            foreach (var authority in Enum.GetValues<Authority>())
+                options.AddPolicy(authority.ToString(), policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireClaim("authority", authority.ToString()));
+
+            options.AddPolicy("EventsUpdate", policy => policy.RequireAuthenticatedUser()
+                .RequireClaim("authority", nameof(Authority.EventsUpdateOwn), nameof(Authority.EventsUpdateAny)));
+            options.AddPolicy("EventsCover", policy => policy.RequireAuthenticatedUser()
+                .RequireClaim("authority", nameof(Authority.EventsCoverOwn), nameof(Authority.EventsCoverAny)));
+            options.AddPolicy("RegistrationsRead", policy => policy.RequireAuthenticatedUser()
+                .RequireClaim("authority", nameof(Authority.RegistrationsReadOwn),
+                    nameof(Authority.RegistrationsReadEvent), nameof(Authority.RegistrationsReadAny)));
+        });
         return services;
     }
 }

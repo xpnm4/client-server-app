@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using EventHub.Application.DTOs;
 using EventHub.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace EventHub.Tests.Integration.Infrastructure;
 
@@ -18,9 +19,21 @@ public abstract class IntegrationTestBase : IAsyncLifetime
 
     public virtual Task InitializeAsync() => Factory.ResetDatabaseAsync();
 
-    protected async Task<string> SignInAsync(string email = "student@test.com", string password = "Passw0rd123")
+    protected Task<string> SignInAsAdminAsync(string email = "admin@test.com") => SignInAsync(email, roles: UserRole.Admin);
+
+    protected async Task<string> SignInAsync(string email = "student@test.com", string password = "Passw0rd123", params UserRole[] roles)
     {
         await Client.PostAsJsonAsync("/auth/register", new RegisterRequest { Email = email, Password = password, FirstName = "Test", LastName = "User" });
+        if (roles.Length > 0)
+        {
+            await Factory.ExecuteDbContextAsync(async db =>
+            {
+                var user = await db.Users.Include(u => u.Roles).SingleAsync(u => u.Email == email);
+                foreach (var role in roles.Where(role => user.Roles.All(r => r.Role != role)))
+                    user.Roles.Add(new UserRoleAssignment { Role = role });
+                await db.SaveChangesAsync();
+            });
+        }
         var login = await Client.PostAsJsonAsync("/auth/login", new LoginRequest { Email = email, Password = password });
         var token = (await login.Content.ReadFromJsonAsync<TokenResponse>())!.AccessToken;
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);

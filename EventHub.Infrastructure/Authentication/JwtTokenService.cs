@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using EventHub.Application.Authorization;
 using EventHub.Application.DTOs;
 using EventHub.Application.Interfaces;
 using EventHub.Domain.Entities;
@@ -23,6 +24,10 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new(JwtRegisteredClaimNames.Iat, new DateTimeOffset(now).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
         };
         claims.AddRange(user.Roles.Select(assignment => assignment.Role).Distinct().Select(role => new Claim("role", role.ToString())));
+        claims.AddRange(user.Roles
+            .SelectMany(assignment => RoleAuthorities.ForRole(assignment.Role))
+            .Distinct()
+            .Select(authority => new Claim("authority", authority.ToString())));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.Secret));
         var token = new JwtSecurityToken(

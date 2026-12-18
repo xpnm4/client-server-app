@@ -9,5 +9,7 @@ public sealed class User
     public string? DisplayName { get; set; }
     public string PasswordHash { get; set; } = string.Empty;
     public ICollection<UserRoleAssignment> Roles { get; set; } = [];
+    public ICollection<Event> OrganizedEvents { get; set; } = [];
+    public ICollection<Registration> Registrations { get; set; } = [];
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

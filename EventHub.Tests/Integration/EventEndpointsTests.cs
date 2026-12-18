@@ -13,7 +13,7 @@ public sealed class EventEndpointsTests(EventHubWebApplicationFactory factory) :
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
-        await SignInAsync();
+        await SignInAsAdminAsync();
     }
 
     private static CreateEventRequest NewEvent(string title = "Testing Meetup", int categoryId = 1) => new()
@@ -44,7 +44,8 @@ public sealed class EventEndpointsTests(EventHubWebApplicationFactory factory) :
         Assert.NotNull(body);
         Assert.Equal($"/events/{body.Id}", response.Headers.Location?.AbsolutePath);
         Assert.Equal("Meetups", body.CategoryName);
-        Assert.Empty(body.Registrations);
+        Assert.Equal(0, body.RegistrationCount);
+        Assert.NotNull(body.OrganizerId);
         Assert.Equal(1, await Factory.ExecuteDbContextAsync(db => db.Events.CountAsync()));
     }
 
@@ -77,7 +78,8 @@ public sealed class EventEndpointsTests(EventHubWebApplicationFactory factory) :
         var missing = await Client.GetAsync("/events/999");
         var problem = await missing.Content.ReadFromJsonAsync<ProblemDetails>();
 
-        Assert.Single(detail!.Registrations);
+        Assert.Equal(1, detail!.RegistrationCount);
+        Assert.DoesNotContain("a@example.com", await Client.GetStringAsync($"/events/{eventId}"));
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         Assert.Equal("/events/999", problem!.Instance);
     }

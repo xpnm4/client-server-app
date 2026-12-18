@@ -6,8 +6,8 @@ namespace EventHub.Infrastructure.Persistence.Repositories;
 
 public sealed class RegistrationRepository(AppDbContext db) : IRegistrationRepository
 {
-    public Task<bool> ExistsAsync(int eventId, string email, CancellationToken ct) =>
-        db.Registrations.AnyAsync(x => x.EventId == eventId && x.AttendeeEmail == email, ct);
+    public Task<bool> ExistsAsync(int eventId, Guid userId, CancellationToken ct) =>
+        db.Registrations.AnyAsync(x => x.EventId == eventId && x.UserId == userId, ct);
 
     public Task<int> CountActiveByEventIdAsync(int eventId, CancellationToken ct) =>
         db.Registrations.CountAsync(x => x.EventId == eventId && x.Status != RegistrationStatus.Cancelled, ct);

@@ -55,18 +55,18 @@ public sealed class EventQueries(AppDbContext db) : IEventQueries
     {
         var e = await db.Events.AsNoTracking()
             .Where(x => x.Id == id)
-            .Select(x => new { x.Id, x.Title, x.Description, x.Location, x.Latitude, x.Longitude, x.Date, x.Capacity, x.Organizer, x.CategoryId, CategoryName = x.Category.Name, x.CreatedAt, x.CoverImagePath })
+            .Select(x => new { x.Id, x.Title, x.Description, x.Location, x.Latitude, x.Longitude, x.Date, x.Capacity, x.Organizer, x.CategoryId, CategoryName = x.Category.Name, x.CreatedAt, x.CoverImagePath, x.OrganizerId, RegistrationCount = x.Registrations.Count(r => r.Status != RegistrationStatus.Cancelled) })
             .FirstOrDefaultAsync(ct);
         if (e is null) return null;
-        var registrations = await GetRegistrationsAsync(id, ct);
         return new EventDetailDto(e.Id, e.Title, e.Description, e.Location, e.Latitude, e.Longitude, e.Date, e.Capacity, e.Organizer, e.CategoryId, e.CategoryName, e.CreatedAt,
-            e.CoverImagePath == null ? null : $"/events/{e.Id}/cover", registrations);
+            e.CoverImagePath == null ? null : $"/events/{e.Id}/cover", e.OrganizerId, e.RegistrationCount);
     }
 
-    public async Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(int eventId, CancellationToken ct)
+    public async Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(int eventId, Guid? userId, CancellationToken ct)
     {
         var list = await db.Registrations.AsNoTracking()
             .Where(r => r.EventId == eventId)
+            .Where(r => userId == null || r.UserId == userId)
             .OrderByDescending(r => r.RegisteredAt).ThenBy(r => r.Id)
             .ToListAsync(ct);
         return list.Select(RegistrationService.Map).ToList();

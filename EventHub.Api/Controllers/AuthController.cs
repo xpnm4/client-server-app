@@ -56,7 +56,8 @@ public sealed class AuthController(AuthService authService) : ControllerBase
         Ok(new CurrentUserDto(
             User.FindFirst("sub")!.Value,
             User.FindFirst("email")!.Value,
-            User.FindAll("role").Select(claim => claim.Value).ToArray()));
+            User.FindAll("role").Select(claim => claim.Value).ToArray(),
+            User.FindAll("authority").Select(claim => claim.Value).ToArray()));
 
     /// <summary>Обмінює refresh token на нову пару токенів.</summary>
     /// <param name="request">Refresh token з попереднього входу.</param>

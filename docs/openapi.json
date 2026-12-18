@@ -647,6 +647,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "\u041f\u043e\u0434\u0456\u044e \u0441\u0442\u0432\u043e\u0440\u0435\u043d\u043e, \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043e\u043a Location \u043c\u0456\u0441\u0442\u0438\u0442\u044c \u0457\u0457 \u0430\u0434\u0440\u0435\u0441\u0443.",
                         "content": {
@@ -799,6 +809,26 @@
                     }
                 },
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "\u041f\u043e\u0434\u0456\u044e \u043e\u043d\u043e\u0432\u043b\u0435\u043d\u043e.",
                         "content": {
@@ -839,7 +869,12 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             },
             "delete": {
                 "tags": [
@@ -859,6 +894,26 @@
                     }
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "204": {
                         "description": "\u041f\u043e\u0434\u0456\u044e \u0432\u0438\u0434\u0430\u043b\u0435\u043d\u043e."
                     },
@@ -872,7 +927,12 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             }
         },
         "/events/{id}/cover": {
@@ -916,6 +976,26 @@
                     }
                 },
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "\u041e\u0431\u043a\u043b\u0430\u0434\u0438\u043d\u043a\u0443 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e, \u0443 \u0432\u0456\u0434\u043f\u043e\u0432\u0456\u0434\u0456 \u0454 coverImageUrl.",
                         "content": {
@@ -946,7 +1026,12 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             },
             "get": {
                 "tags": [
@@ -1030,6 +1115,26 @@
                     }
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "204": {
                         "description": "\u041e\u0431\u043a\u043b\u0430\u0434\u0438\u043d\u043a\u0443 \u0432\u0438\u0434\u0430\u043b\u0435\u043d\u043e, coverImageUrl \u0442\u0435\u043f\u0435\u0440 null."
                     },
@@ -1043,7 +1148,12 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             }
         },
         "/events/{id}/weather": {
@@ -1158,7 +1268,7 @@
                 "tags": [
                     "Registrations"
                 ],
-                "summary": "\u041f\u043e\u0432\u0435\u0440\u0442\u0430\u0454 \u0432\u0441\u0456 \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u0457 \u043f\u043e\u0434\u0456\u0457, \u0432\u0456\u0434 \u043d\u043e\u0432\u0456\u0448\u0438\u0445 \u0434\u043e \u0441\u0442\u0430\u0440\u0456\u0448\u0438\u0445.",
+                "summary": "\u041f\u043e\u0432\u0435\u0440\u0442\u0430\u0454 \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u0457 \u043f\u043e\u0434\u0456\u0457. \u0423\u0447\u0430\u0441\u043d\u0438\u043a \u0431\u0430\u0447\u0438\u0442\u044c \u0442\u0456\u043b\u044c\u043a\u0438 \u0441\u0432\u043e\u0457, \u0432\u043b\u0430\u0441\u043d\u0438\u043a \u043f\u043e\u0434\u0456\u0457 \u0456 Admin \u0431\u0430\u0447\u0430\u0442\u044c \u0443\u0441\u0456.",
                 "parameters": [
                     {
                         "name": "eventId",
@@ -1172,6 +1282,26 @@
                     }
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "\u0421\u043f\u0438\u0441\u043e\u043a \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u0439 (\u043c\u043e\u0436\u0435 \u0431\u0443\u0442\u0438 \u043f\u043e\u0440\u043e\u0436\u043d\u0456\u043c).",
                         "content": {
@@ -1195,14 +1325,18 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             },
             "post": {
                 "tags": [
                     "Registrations"
                 ],
-                "summary": "\u0420\u0435\u0454\u0441\u0442\u0440\u0443\u0454 \u0432\u0456\u0434\u0432\u0456\u0434\u0443\u0432\u0430\u0447\u0430 \u043d\u0430 \u043f\u043e\u0434\u0456\u044e.",
-                "description": "Email \u043d\u043e\u0440\u043c\u0430\u043b\u0456\u0437\u0443\u0454\u0442\u044c\u0441\u044f (trim, \u043d\u0438\u0436\u043d\u0456\u0439 \u0440\u0435\u0433\u0456\u0441\u0442\u0440). \u041d\u043e\u0432\u0430 \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044f \u043c\u0430\u0454 \u0441\u0442\u0430\u043d pending.",
+                "summary": "\u0417\u0430\u043f\u0438\u0441\u0443\u0454 \u043f\u043e\u0442\u043e\u0447\u043d\u043e\u0433\u043e \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430 \u043d\u0430 \u043f\u043e\u0434\u0456\u044e. \u0406\u043c'\u044f \u0442\u0430 email \u0431\u0435\u0440\u0443\u0442\u044c\u0441\u044f \u0437 \u043f\u0440\u043e\u0444\u0456\u043b\u044e.",
                 "parameters": [
                     {
                         "name": "eventId",
@@ -1215,19 +1349,19 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "description": "\u0406\u043c'\u044f \u0442\u0430 email \u0432\u0456\u0434\u0432\u0456\u0434\u0443\u0432\u0430\u0447\u0430.",
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/CreateRegistrationRequest"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "401": {
-                        "description": "\u041f\u043e\u0442\u0440\u0456\u0431\u0435\u043d \u0432\u0445\u0456\u0434 (Bearer \u0442\u043e\u043a\u0435\u043d).",
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1246,18 +1380,8 @@
                             }
                         }
                     },
-                    "400": {
-                        "description": "\u041d\u0435\u043f\u0440\u0430\u0432\u0438\u043b\u044c\u043d\u0456 \u0434\u0430\u043d\u0456 \u0437\u0430\u043f\u0438\u0442\u0443.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ValidationProblemDetails"
-                                }
-                            }
-                        }
-                    },
                     "404": {
-                        "description": "\u041f\u043e\u0434\u0456\u044e \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e.",
+                        "description": "\u041f\u043e\u0434\u0456\u044e \u0430\u0431\u043e \u0430\u043a\u0430\u0443\u043d\u0442 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1267,7 +1391,7 @@
                         }
                     },
                     "409": {
-                        "description": "\u0426\u0435\u0439 email \u0443\u0436\u0435 \u0437\u0430\u0440\u0435\u0454\u0441\u0442\u0440\u043e\u0432\u0430\u043d\u043e \u043d\u0430 \u043f\u043e\u0434\u0456\u044e.",
+                        "description": "\u041a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447 \u0443\u0436\u0435 \u0437\u0430\u0440\u0435\u0454\u0441\u0442\u0440\u043e\u0432\u0430\u043d\u0438\u0439 \u043d\u0430 \u043f\u043e\u0434\u0456\u044e.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1323,6 +1447,26 @@
                     }
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "\u0420\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044e \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e.",
                         "content": {
@@ -1343,13 +1487,18 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             },
             "put": {
                 "tags": [
                     "Registrations"
                 ],
-                "summary": "\u041e\u043d\u043e\u0432\u043b\u044e\u0454 \u0456\u043c'\u044f \u0432\u0456\u0434\u0432\u0456\u0434\u0443\u0432\u0430\u0447\u0430 \u0442\u0430 \u0441\u0442\u0430\u043d \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u0457.",
+                "summary": "\u041e\u043d\u043e\u0432\u043b\u044e\u0454 \u0456\u043c'\u044f \u0432\u0456\u0434\u0432\u0456\u0434\u0443\u0432\u0430\u0447\u0430 \u0442\u0430 \u0441\u0442\u0430\u043d \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u0457 (\u0432\u043b\u0430\u0441\u043d\u0438\u043a \u043f\u043e\u0434\u0456\u0457 \u0430\u0431\u043e Admin).",
                 "parameters": [
                     {
                         "name": "eventId",
@@ -1383,6 +1532,26 @@
                     }
                 },
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "\u0420\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044e \u043e\u043d\u043e\u0432\u043b\u0435\u043d\u043e.",
                         "content": {
@@ -1413,13 +1582,18 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             },
             "delete": {
                 "tags": [
                     "Registrations"
                 ],
-                "summary": "\u0412\u0438\u0434\u0430\u043b\u044f\u0454 \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044e.",
+                "summary": "\u0412\u0438\u0434\u0430\u043b\u044f\u0454 \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044e (\u0432\u043b\u0430\u0441\u043d\u0438\u043a \u043f\u043e\u0434\u0456\u0457 \u0430\u0431\u043e Admin).",
                 "parameters": [
                     {
                         "name": "eventId",
@@ -1443,6 +1617,26 @@
                     }
                 ],
                 "responses": {
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "204": {
                         "description": "\u0420\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044e \u0432\u0438\u0434\u0430\u043b\u0435\u043d\u043e."
                     },
@@ -1456,7 +1650,168 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            }
+        },
+        "/users/{userId}/roles/{role}": {
+            "put": {
+                "tags": [
+                    "UserRoles"
+                ],
+                "summary": "\u041d\u0430\u0434\u0430\u0454 \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0443 \u0440\u043e\u043b\u044c Organizer.",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "description": "ID \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "path",
+                        "description": "\u0422\u0456\u043b\u044c\u043a\u0438 Organizer.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "UserRoles"
+                ],
+                "summary": "\u0417\u0430\u0431\u0438\u0440\u0430\u0454 \u0432 \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430 \u0440\u043e\u043b\u044c Organizer.",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "description": "ID \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "path",
+                        "description": "\u0422\u0456\u043b\u044c\u043a\u0438 Organizer.",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             }
         }
     },
@@ -1563,32 +1918,6 @@
                 "additionalProperties": false,
                 "description": "\u0414\u0430\u043d\u0456 \u0434\u043b\u044f \u0441\u0442\u0432\u043e\u0440\u0435\u043d\u043d\u044f \u0430\u0431\u043e \u043e\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u043f\u043e\u0434\u0456\u0457."
             },
-            "CreateRegistrationRequest": {
-                "required": [
-                    "attendeeEmail",
-                    "attendeeName"
-                ],
-                "type": "object",
-                "properties": {
-                    "attendeeName": {
-                        "maxLength": 100,
-                        "minLength": 1,
-                        "type": "string",
-                        "description": "\u0406\u043c'\u044f \u0432\u0456\u0434\u0432\u0456\u0434\u0443\u0432\u0430\u0447\u0430. \u041f\u0440\u043e\u0431\u0456\u043b\u0438 \u043d\u0430 \u043f\u043e\u0447\u0430\u0442\u043a\u0443 \u0439 \u0443 \u043a\u0456\u043d\u0446\u0456 \u043f\u0440\u0438\u0431\u0438\u0440\u0430\u044e\u0442\u044c\u0441\u044f.",
-                        "example": "Olena Koval"
-                    },
-                    "attendeeEmail": {
-                        "maxLength": 320,
-                        "minLength": 1,
-                        "type": "string",
-                        "description": "Email \u0432\u0456\u0434\u0432\u0456\u0434\u0443\u0432\u0430\u0447\u0430. \u0417\u0431\u0435\u0440\u0456\u0433\u0430\u0454\u0442\u044c\u0441\u044f \u0432 \u043d\u0438\u0436\u043d\u044c\u043e\u043c\u0443 \u0440\u0435\u0433\u0456\u0441\u0442\u0440\u0456, \u043e\u0434\u0438\u043d email \u043d\u0430 \u043f\u043e\u0434\u0456\u044e \u043b\u0438\u0448\u0435 \u043e\u0434\u0438\u043d \u0440\u0430\u0437.",
-                        "format": "email",
-                        "example": "olena@example.com"
-                    }
-                },
-                "additionalProperties": false,
-                "description": "\u0414\u0430\u043d\u0456 \u0434\u043b\u044f \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u0457 \u0432\u0456\u0434\u0432\u0456\u0434\u0443\u0432\u0430\u0447\u0430 \u043d\u0430 \u043f\u043e\u0434\u0456\u044e."
-            },
             "CreateRegistrationResponse": {
                 "type": "object",
                 "properties": {
@@ -1614,6 +1943,13 @@
                         "nullable": true
                     },
                     "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
+                    },
+                    "authorities": {
                         "type": "array",
                         "items": {
                             "type": "string"
@@ -1693,17 +2029,20 @@
                         "description": "\u0410\u0434\u0440\u0435\u0441\u0430 \u043e\u0431\u043a\u043b\u0430\u0434\u0438\u043d\u043a\u0438 \u0430\u0431\u043e null, \u044f\u043a\u0449\u043e \u0457\u0457 \u043d\u0435\u043c\u0430\u0454.",
                         "nullable": true
                     },
-                    "registrations": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/RegistrationDto"
-                        },
-                        "description": "\u0420\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u0457, \u0432\u0456\u0434 \u043d\u043e\u0432\u0456\u0448\u0438\u0445 \u0434\u043e \u0441\u0442\u0430\u0440\u0456\u0448\u0438\u0445.",
+                    "organizerId": {
+                        "type": "string",
+                        "description": "ID \u0430\u043a\u0430\u0443\u043d\u0442\u0430 \u043e\u0440\u0433\u0430\u043d\u0456\u0437\u0430\u0442\u043e\u0440\u0430 \u0430\u0431\u043e null \u0434\u043b\u044f \u0441\u0442\u0430\u0440\u0438\u0445 \u043f\u043e\u0434\u0456\u0439.",
+                        "format": "uuid",
                         "nullable": true
+                    },
+                    "registrationCount": {
+                        "type": "integer",
+                        "description": "\u041a\u0456\u043b\u044c\u043a\u0456\u0441\u0442\u044c \u0430\u043a\u0442\u0438\u0432\u043d\u0438\u0445 \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u0439.",
+                        "format": "int32"
                     }
                 },
                 "additionalProperties": false,
-                "description": "\u041f\u043e\u0432\u043d\u0430 \u0456\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0456\u044f \u043f\u0440\u043e \u043f\u043e\u0434\u0456\u044e \u0440\u0430\u0437\u043e\u043c \u0456\u0437 \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044f\u043c\u0438."
+                "description": "\u041f\u043e\u0432\u043d\u0430 \u0456\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0456\u044f \u043f\u0440\u043e \u043f\u043e\u0434\u0456\u044e \u0431\u0435\u0437 \u043e\u0441\u043e\u0431\u0438\u0441\u0442\u0438\u0445 \u0434\u0430\u043d\u0438\u0445 \u0443\u0447\u0430\u0441\u043d\u0438\u043a\u0456\u0432."
             },
             "EventDto": {
                 "type": "object",
@@ -2131,6 +2470,9 @@
         },
         {
             "name": "Registrations"
+        },
+        {
+            "name": "UserRoles"
         }
     ]
 }

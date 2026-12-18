@@ -14,6 +14,7 @@ public sealed class RegistrationConfiguration : IEntityTypeConfiguration<Registr
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.RegisteredAt).IsRequired();
         builder.HasOne(x => x.Event).WithMany(x => x.Registrations).HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.User).WithMany(x => x.Registrations).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.EventId, x.AttendeeEmail }).IsUnique();
     }
 }
