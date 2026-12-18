@@ -28,6 +28,7 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
             ConflictException => (StatusCodes.Status409Conflict, "Resource conflict"),
             ValidationException => (StatusCodes.Status422UnprocessableEntity, "Business rule violation"),
             InvalidFileUploadException => (StatusCodes.Status400BadRequest, "Invalid cover image"),
+            InvalidCredentialsException => (StatusCodes.Status401Unauthorized, "Invalid credentials"),
             ExternalServiceUnavailableException => (StatusCodes.Status503ServiceUnavailable, "External service unavailable"),
             EventAlreadyStartedException => (StatusCodes.Status422UnprocessableEntity, "Registration closed"),
             _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred")

@@ -49,6 +49,8 @@ public static class ServiceCollectionExtensions
             }
         });
         services.AddScoped<IEventRepository, EventRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<AuthService>();
         services.AddScoped<PerformanceDataSeeder>();
         services.AddScoped<IRegistrationRepository, RegistrationRepository>();
         services.AddScoped<IEventQueries, EventQueries>();
