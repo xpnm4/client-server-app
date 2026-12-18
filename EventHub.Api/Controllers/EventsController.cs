@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using EventHub.Application.DTOs;
 using EventHub.Application.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EventHub.Api.Controllers;
@@ -50,8 +51,11 @@ public sealed class EventsController(EventService service) : ControllerBase
     /// <response code="201">Подію створено, заголовок Location містить її адресу.</response>
     /// <response code="400">Неправильні дані запиту.</response>
     /// <response code="422">Категорії не існує.</response>
+    /// <response code="401">Потрібен вхід (Bearer токен).</response>
+    [Authorize]
     [HttpPost]
     [Consumes("application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<EventDetailDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]

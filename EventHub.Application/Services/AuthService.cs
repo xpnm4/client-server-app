@@ -1,12 +1,13 @@
 using EventHub.Application.DTOs;
 using EventHub.Application.Exceptions;
+using EventHub.Application.Interfaces;
 using EventHub.Domain.Entities;
 using EventHub.Domain.Exceptions;
 using EventHub.Domain.Interfaces;
 
 namespace EventHub.Application.Services;
 
-public sealed class AuthService(IUserRepository userRepository)
+public sealed class AuthService(IUserRepository userRepository, IJwtTokenService jwtTokenService)
 {
     private static readonly string DummyPasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"), workFactor: 12);
 
@@ -29,7 +30,7 @@ public sealed class AuthService(IUserRepository userRepository)
         return ToDto(user);
     }
 
-    public async Task<UserDto> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
+    public async Task<TokenResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
     {
         var email = request.Email.Trim().ToLowerInvariant();
         var user = await userRepository.GetByEmailAsync(email, cancellationToken);
@@ -37,7 +38,7 @@ public sealed class AuthService(IUserRepository userRepository)
         if (user is null || !passwordMatches)
             throw new InvalidCredentialsException();
 
-        return ToDto(user);
+        return jwtTokenService.GenerateAccessToken(user);
     }
 
     private static UserDto ToDto(User user) =>

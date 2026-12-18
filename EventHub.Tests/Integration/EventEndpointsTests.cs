@@ -10,6 +10,12 @@ namespace EventHub.Tests.Integration;
 [Collection(IntegrationTestCollection.Name)]
 public sealed class EventEndpointsTests(EventHubWebApplicationFactory factory) : IntegrationTestBase(factory)
 {
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await SignInAsync();
+    }
+
     private static CreateEventRequest NewEvent(string title = "Testing Meetup", int categoryId = 1) => new()
     {
         Title = title,

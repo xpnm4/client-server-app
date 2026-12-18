@@ -22,6 +22,14 @@ public static class ApiDocumentationExtensions
                 });
                 options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "EventHub.Api.xml"));
                 options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "EventHub.Application.xml"));
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT",
+                    Description = "Paste the access token returned by POST /auth/login."
+                });
+                options.OperationFilter<BearerSecurityOperationFilter>();
             });
 
         return services;

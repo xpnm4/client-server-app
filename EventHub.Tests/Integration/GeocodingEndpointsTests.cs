@@ -9,6 +9,12 @@ namespace EventHub.Tests.Integration;
 [Collection(IntegrationTestCollection.Name)]
 public sealed class GeocodingEndpointsTests(EventHubWebApplicationFactory factory) : IntegrationTestBase(factory)
 {
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await SignInAsync();
+    }
+
     private static CreateEventRequest NewEvent(string location) => new()
     {
         Title = "Geo meetup",
