@@ -13,6 +13,8 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(x => x.Description).HasMaxLength(4_000);
         builder.Property(x => x.Location).HasMaxLength(500).IsRequired();
         builder.HasIndex(x => x.Location);
+        builder.HasIndex(x => new { x.Date, x.Id });
+        builder.HasIndex(x => new { x.CategoryId, x.Date, x.Id });
         builder.Property(x => x.Latitude);
         builder.Property(x => x.Longitude);
         builder.Property(x => x.CoverImagePath).HasMaxLength(255);
