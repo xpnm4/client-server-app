@@ -39,14 +39,16 @@ builder.Services.AddDbContext<AppDbContext>((serviceProvider, options) =>
 {
     var databaseOptions = serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
     var environment = serviceProvider.GetRequiredService<IHostEnvironment>();
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
     options.UseNpgsql(databaseOptions.ConnectionString);
-    if (environment.IsDevelopment())
+    if (environment.IsDevelopment() && !configuration.GetValue<bool>("PerformanceSeed:Enabled"))
     {
         options.EnableDetailedErrors();
         options.LogTo(Console.WriteLine, [DbLoggerCategory.Database.Command.Name], LogLevel.Information);
     }
 });
 builder.Services.AddScoped<IEventRepository, EventRepository>();
+builder.Services.AddScoped<PerformanceDataSeeder>();
 builder.Services.AddScoped<IRegistrationRepository, RegistrationRepository>();
 builder.Services.AddScoped<IEventQueries, EventQueries>();
 builder.Services.AddScoped<EventService>();
@@ -120,6 +122,20 @@ builder.Services
     });
 
 var app = builder.Build();
+
+if (builder.Configuration.GetValue<bool>("PerformanceSeed:Enabled"))
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Performance data can be seeded only in the Development environment.");
+
+    using var scope = app.Services.CreateScope();
+    var seeder = scope.ServiceProvider.GetRequiredService<PerformanceDataSeeder>();
+    await seeder.SeedAsync(
+        builder.Configuration.GetValue("PerformanceSeed:EventCount", 100_000),
+        builder.Configuration.GetValue("PerformanceSeed:BatchSize", 2_000),
+        builder.Configuration.GetValue<bool>("PerformanceSeed:Reset"));
+    return;
+}
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseStatusCodePages();

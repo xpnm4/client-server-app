@@ -108,9 +108,11 @@ namespace EventHub.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CategoryId");
-
                     b.HasIndex("Location");
+
+                    b.HasIndex("Date", "Id");
+
+                    b.HasIndex("CategoryId", "Date", "Id");
 
                     b.ToTable("Events");
                 });
