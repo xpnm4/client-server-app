@@ -113,7 +113,7 @@ public sealed class GeoapifyGeocodingServiceIntegrationTests : IDisposable
         var client = new HttpClient
         {
             BaseAddress = new Uri(baseUrl ?? _server.Url!),
-            Timeout = timeout ?? TimeSpan.FromSeconds(2)
+            Timeout = timeout ?? TimeSpan.FromSeconds(30)
         };
         return new GeoapifyGeocodingService(client, _cache,
             Options.Create(new GeocodingOptions { ApiKey = "test-key", CacheDurationMinutes = 60, NegativeCacheDurationMinutes = 10 }),

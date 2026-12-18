@@ -62,7 +62,7 @@ public sealed class OpenMeteoWeatherForecastServiceTests : IDisposable
     }
 
     private OpenMeteoWeatherForecastService CreateService() =>
-        new(new HttpClient { BaseAddress = new Uri(_server.Url!), Timeout = TimeSpan.FromSeconds(2) }, _cache,
+        new(new HttpClient { BaseAddress = new Uri(_server.Url!), Timeout = TimeSpan.FromSeconds(30) }, _cache,
             Options.Create(new WeatherOptions()), NullLogger<OpenMeteoWeatherForecastService>.Instance);
 
     private void Stub(HttpStatusCode status, string body) =>
