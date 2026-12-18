@@ -1,3 +1,3 @@
 namespace EventHub.Application.DTOs;
 
-public sealed record TokenResponse(string AccessToken, int ExpiresIn);
+public sealed record TokenResponse(string AccessToken, string RefreshToken, int ExpiresIn);

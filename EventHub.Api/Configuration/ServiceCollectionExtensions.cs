@@ -50,6 +50,7 @@ public static class ServiceCollectionExtensions
         });
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<AuthService>();
         services.AddEventHubAuthentication(configuration);
         services.AddScoped<PerformanceDataSeeder>();

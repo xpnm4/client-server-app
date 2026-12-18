@@ -57,4 +57,41 @@ public sealed class AuthController(AuthService authService) : ControllerBase
             User.FindFirst("sub")!.Value,
             User.FindFirst("email")!.Value,
             User.FindAll("role").Select(claim => claim.Value).ToArray()));
+
+    /// <summary>Обмінює refresh token на нову пару токенів.</summary>
+    /// <param name="request">Refresh token з попереднього входу.</param>
+    /// <param name="cancellationToken">Токен скасування запиту.</param>
+    /// <response code="200">Нова пара токенів, старий refresh token відкликано.</response>
+    /// <response code="400">Порожній або задовгий refresh token.</response>
+    /// <response code="401">Refresh token невідомий, відкликаний або прострочений.</response>
+    [HttpPost("refresh")]
+    [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    public async Task<ActionResult<TokenResponse>> Refresh(RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Pragma = "no-cache";
+        return Ok(await authService.RefreshAsync(request, cancellationToken));
+    }
+
+    /// <summary>Відкликає refresh token поточного користувача.</summary>
+    /// <param name="request">Refresh token, який треба відкликати.</param>
+    /// <param name="cancellationToken">Токен скасування запиту.</param>
+    /// <response code="204">Сеанс завершено.</response>
+    /// <response code="400">Порожній або задовгий refresh token.</response>
+    /// <response code="401">Немає чинного access token.</response>
+    [Authorize]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    public async Task<IActionResult> Logout(RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var userId))
+            return Unauthorized();
+
+        await authService.LogoutAsync(userId, request, cancellationToken);
+        return NoContent();
+    }
 }
