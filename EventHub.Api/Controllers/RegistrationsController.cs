@@ -1,5 +1,6 @@
 using EventHub.Application.DTOs;
 using EventHub.Application.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EventHub.Api.Controllers;
@@ -43,8 +44,11 @@ public sealed class RegistrationsController(RegistrationService service) : Contr
     /// <response code="404">Подію не знайдено.</response>
     /// <response code="409">Цей email уже зареєстровано на подію.</response>
     /// <response code="422">Місць немає або подія вже почалася.</response>
+    /// <response code="401">Потрібен вхід (Bearer токен).</response>
+    [Authorize]
     [HttpPost]
     [Consumes("application/json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<CreateRegistrationResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]

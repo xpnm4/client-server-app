@@ -1,3 +1,6 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using EventHub.Application.DTOs;
 using EventHub.Domain.Entities;
 
 namespace EventHub.Tests.Integration.Infrastructure;
@@ -13,7 +16,16 @@ public abstract class IntegrationTestBase : IAsyncLifetime
     protected EventHubWebApplicationFactory Factory { get; }
     protected HttpClient Client { get; }
 
-    public Task InitializeAsync() => Factory.ResetDatabaseAsync();
+    public virtual Task InitializeAsync() => Factory.ResetDatabaseAsync();
+
+    protected async Task<string> SignInAsync(string email = "student@test.com", string password = "Passw0rd123")
+    {
+        await Client.PostAsJsonAsync("/auth/register", new RegisterRequest { Email = email, Password = password, FirstName = "Test", LastName = "User" });
+        var login = await Client.PostAsJsonAsync("/auth/login", new LoginRequest { Email = email, Password = password });
+        var token = (await login.Content.ReadFromJsonAsync<TokenResponse>())!.AccessToken;
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return token;
+    }
 
     public Task DisposeAsync()
     {

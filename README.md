@@ -8,6 +8,7 @@
 docker compose up -d
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=eventhub_dev;Username=postgres;Password=<пароль>" --project EventHub.Api
 dotnet user-secrets set "Geocoding:ApiKey" "<ключ Geoapify>" --project EventHub.Api
+dotnet user-secrets set "Jwt:Secret" "<випадковий ключ, мінімум 32 символи>" --project EventHub.Api
 dotnet ef database update --project EventHub.Infrastructure --startup-project EventHub.Api
 dotnet run --project EventHub.Api --launch-profile http
 ```

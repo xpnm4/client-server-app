@@ -14,6 +14,8 @@ namespace EventHub.Tests.Integration.Infrastructure;
 
 public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string JwtSecret = "integration-tests-only-secret-key-0123456789-0123456789-abcdefghij";
+
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("eventhub_tests")
         .WithUsername("postgres")
@@ -28,6 +30,7 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=localhost;Database=unused;Username=unused;Password=unused");
         builder.UseSetting("Geocoding:ApiKey", "integration-test-key");
+        builder.UseSetting("Jwt:Secret", JwtSecret);
         builder.UseSetting("FileStorage:UploadPath", _uploadDirectory);
         builder.UseSetting("FileStorage:MaxFileSizeMb", "5");
         builder.ConfigureServices(services =>

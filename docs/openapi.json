@@ -71,7 +71,7 @@
                 "tags": [
                     "Auth"
                 ],
-                "summary": "\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u044f\u0454 email \u0456 \u043f\u0430\u0440\u043e\u043b\u044c. \u0422\u043e\u043a\u0435\u043d \u043f\u043e\u043a\u0438 \u043d\u0435 \u0432\u0438\u0434\u0430\u0454\u0442\u044c\u0441\u044f.",
+                "summary": "\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u044f\u0454 email \u0456 \u043f\u0430\u0440\u043e\u043b\u044c \u0442\u0430 \u0432\u0438\u0434\u0430\u0454 access token.",
                 "requestBody": {
                     "description": "Email \u0456 \u043f\u0430\u0440\u043e\u043b\u044c.",
                     "content": {
@@ -94,11 +94,11 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "\u0414\u0430\u043d\u0456 \u043f\u0440\u0430\u0432\u0438\u043b\u044c\u043d\u0456, \u043f\u043e\u0432\u0435\u0440\u0442\u0430\u0454\u0442\u044c\u0441\u044f \u043f\u0440\u043e\u0444\u0456\u043b\u044c.",
+                        "description": "\u0412\u0438\u0434\u0430\u043d\u043e JWT \u0456 \u0439\u043e\u0433\u043e \u0447\u0430\u0441 \u0434\u0456\u0457 \u0432 \u0441\u0435\u043a\u0443\u043d\u0434\u0430\u0445.",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/UserDto"
+                                    "$ref": "#/components/schemas/TokenResponse"
                                 }
                             }
                         }
@@ -124,6 +124,41 @@
                         }
                     }
                 }
+            }
+        },
+        "/auth/me": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "\u041f\u043e\u0432\u0435\u0440\u0442\u0430\u0454 \u0434\u0430\u043d\u0456 \u043f\u043e\u0442\u043e\u0447\u043d\u043e\u0433\u043e \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430 \u0437 JWT.",
+                "responses": {
+                    "200": {
+                        "description": "ID, email \u0456 \u0440\u043e\u043b\u0456 \u0437 \u0442\u043e\u043a\u0435\u043d\u0430.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CurrentUserDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "\u0422\u043e\u043a\u0435\u043d\u0430 \u043d\u0435\u043c\u0430\u0454 \u0430\u0431\u043e \u0432\u0456\u043d \u043d\u0435\u0434\u0456\u0439\u0441\u043d\u0438\u0439.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             }
         },
         "/categories": {
@@ -484,6 +519,16 @@
                     }
                 },
                 "responses": {
+                    "401": {
+                        "description": "\u041f\u043e\u0442\u0440\u0456\u0431\u0435\u043d \u0432\u0445\u0456\u0434 (Bearer \u0442\u043e\u043a\u0435\u043d).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "\u041f\u043e\u0434\u0456\u044e \u0441\u0442\u0432\u043e\u0440\u0435\u043d\u043e, \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043e\u043a Location \u043c\u0456\u0441\u0442\u0438\u0442\u044c \u0457\u0457 \u0430\u0434\u0440\u0435\u0441\u0443.",
                         "content": {
@@ -514,7 +559,12 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             }
         },
         "/events/search": {
@@ -1058,6 +1108,16 @@
                     }
                 },
                 "responses": {
+                    "401": {
+                        "description": "\u041f\u043e\u0442\u0440\u0456\u0431\u0435\u043d \u0432\u0445\u0456\u0434 (Bearer \u0442\u043e\u043a\u0435\u043d).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
                     "201": {
                         "description": "\u0420\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044e \u0441\u0442\u0432\u043e\u0440\u0435\u043d\u043e, \u043f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0436\u0435\u043d\u043d\u044f \u043f\u043e\u0441\u0442\u0430\u0432\u043b\u0435\u043d\u043e \u0432 \u0447\u0435\u0440\u0433\u0443 (jobId).",
                         "content": {
@@ -1108,7 +1168,12 @@
                             }
                         }
                     }
-                }
+                },
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ]
             }
         },
         "/events/{eventId}/registrations/{id}": {
@@ -1415,6 +1480,27 @@
                     "jobId": {
                         "type": "string",
                         "format": "uuid"
+                    }
+                },
+                "additionalProperties": false
+            },
+            "CurrentUserDto": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "nullable": true
                     }
                 },
                 "additionalProperties": false
@@ -1744,6 +1830,20 @@
                 "additionalProperties": false,
                 "description": "\u0420\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044f \u0432\u0456\u0434\u0432\u0456\u0434\u0443\u0432\u0430\u0447\u0430."
             },
+            "TokenResponse": {
+                "type": "object",
+                "properties": {
+                    "accessToken": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "expiresIn": {
+                        "type": "integer",
+                        "format": "int32"
+                    }
+                },
+                "additionalProperties": false
+            },
             "UpdateRegistrationRequest": {
                 "required": [
                     "attendeeName",
@@ -1866,6 +1966,14 @@
                 },
                 "additionalProperties": false,
                 "description": "\u041f\u0440\u043e\u0433\u043d\u043e\u0437 \u043f\u043e\u0433\u043e\u0434\u0438 \u043d\u0430 \u0434\u0435\u043d\u044c \u043f\u043e\u0434\u0456\u0457."
+            }
+        },
+        "securitySchemes": {
+            "Bearer": {
+                "type": "http",
+                "description": "Paste the access token returned by POST /auth/login.",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
             }
         }
     },

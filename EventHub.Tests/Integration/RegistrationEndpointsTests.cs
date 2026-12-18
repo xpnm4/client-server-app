@@ -11,6 +11,12 @@ namespace EventHub.Tests.Integration;
 [Collection(IntegrationTestCollection.Name)]
 public sealed class RegistrationEndpointsTests(EventHubWebApplicationFactory factory) : IntegrationTestBase(factory)
 {
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        await SignInAsync();
+    }
+
     [Fact]
     public async Task CreateRegistration_WithFreeSeat_ReturnsCreatedAndPersistsNormalizedData()
     {

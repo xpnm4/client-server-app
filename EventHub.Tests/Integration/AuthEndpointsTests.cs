@@ -60,10 +60,13 @@ public sealed class AuthEndpointsTests(EventHubWebApplicationFactory factory) : 
     {
         await Client.PostAsJsonAsync("/auth/register", NewUser());
         var ok = await Client.PostAsJsonAsync("/auth/login", new LoginRequest { Email = "ivan@test.com", Password = "Passw0rd123" });
+        var token = await ok.Content.ReadFromJsonAsync<TokenResponse>();
         var wrong = await Client.PostAsJsonAsync("/auth/login", new LoginRequest { Email = "ivan@test.com", Password = "Wrong12345" });
         var unknown = await Client.PostAsJsonAsync("/auth/login", new LoginRequest { Email = "nobody@test.com", Password = "Passw0rd123" });
 
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(900, token!.ExpiresIn);
+        Assert.Equal("no-store", ok.Headers.CacheControl!.ToString());
         Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
     }
