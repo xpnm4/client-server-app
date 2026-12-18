@@ -12,19 +12,37 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
+using Swashbuckle.AspNetCore.SwaggerGen;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Type = null);
+builder.Services
+    .AddOptions<DatabaseOptions>()
+    .Configure<IConfiguration>((options, configuration) =>
+        options.ConnectionString = configuration.GetConnectionString("DefaultConnection") ?? string.Empty)
+    .Validate(
+        options => !string.IsNullOrWhiteSpace(options.ConnectionString),
+        "ConnectionStrings:DefaultConnection is required. " +
+        "Use .NET user secrets locally or an environment variable in deployed environments.")
+    .ValidateOnStart();
+builder.Services
+    .AddOptions<OpenApiOptions>()
+    .Bind(builder.Configuration.GetSection(OpenApiOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Title), "OpenApi:Title is required.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.Version), "OpenApi:Version is required.")
+    .ValidateOnStart();
 builder.Services.AddDbContext<AppDbContext>((serviceProvider, options) =>
 {
-    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    var databaseOptions = serviceProvider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
     var environment = serviceProvider.GetRequiredService<IHostEnvironment>();
-    var connectionString = configuration.GetConnectionString("DefaultConnection")
-        ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is required.");
-    options.UseNpgsql(connectionString);
-    if (environment.IsDevelopment()) options.LogTo(Console.WriteLine, LogLevel.Information);
+    options.UseNpgsql(databaseOptions.ConnectionString);
+    if (environment.IsDevelopment())
+    {
+        options.EnableDetailedErrors();
+        options.LogTo(Console.WriteLine, [DbLoggerCategory.Database.Command.Name], LogLevel.Information);
+    }
 });
 builder.Services.AddScoped<IEventRepository, EventRepository>();
 builder.Services.AddScoped<IRegistrationRepository, RegistrationRepository>();
@@ -48,17 +66,20 @@ builder.Services.Configure<FormOptions>(options =>
 builder.Services.AddSingleton<ICoverImageStorage, LocalCoverImageStorage>();
 builder.Services.AddSingleton(serviceProvider =>
     new CoverImageUploadValidator(serviceProvider.GetRequiredService<IOptions<FileStorageOptions>>().Value.MaxFileSizeMb));
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new OpenApiInfo
+builder.Services.AddSwaggerGen();
+builder.Services
+    .AddOptions<SwaggerGenOptions>()
+    .Configure<IOptions<OpenApiOptions>>((options, openApi) =>
     {
-        Title = "EventHub API",
-        Version = "v1",
-        Description = "Платформа для керування подіями та реєстраціями відвідувачів."
+        options.SwaggerDoc(openApi.Value.Version, new OpenApiInfo
+        {
+            Title = openApi.Value.Title,
+            Version = openApi.Value.Version,
+            Description = openApi.Value.Description
+        });
+        options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "EventHub.Api.xml"));
+        options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "EventHub.Application.xml"));
     });
-    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "EventHub.Api.xml"));
-    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "EventHub.Application.xml"));
-});
 
 var app = builder.Build();
 
@@ -68,7 +89,8 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "EventHub API v1"));
+    var openApi = app.Services.GetRequiredService<IOptions<OpenApiOptions>>().Value;
+    app.UseSwaggerUI(options => options.SwaggerEndpoint($"/swagger/{openApi.Version}/swagger.json", $"{openApi.Title} {openApi.Version}"));
 }
 
 app.UseStaticFiles();
