@@ -1,4 +1,5 @@
 using DotNet.Testcontainers.Builders;
+using EventHub.Application.DTOs;
 using EventHub.Application.Interfaces;
 using EventHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -26,6 +27,7 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=localhost;Database=unused;Username=unused;Password=unused");
+        builder.UseSetting("Geocoding:ApiKey", "integration-test-key");
         builder.UseSetting("FileStorage:UploadPath", _uploadDirectory);
         builder.UseSetting("FileStorage:MaxFileSizeMb", "5");
         builder.ConfigureServices(services =>
@@ -34,6 +36,10 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => options.UseNpgsql(_container.GetConnectionString()));
+            services.RemoveAll<IGeocodingService>();
+            services.AddSingleton<IGeocodingService>(new TestGeocodingService());
+            services.RemoveAll<IWeatherForecastService>();
+            services.AddSingleton<IWeatherForecastService>(new TestWeatherForecastService());
             services.RemoveAll<IRegistrationConfirmationSender>();
             services.AddSingleton<IRegistrationConfirmationSender>(new TestRegistrationConfirmationSender());
         });
@@ -78,5 +84,19 @@ public sealed class EventHubWebApplicationFactory : WebApplicationFactory<Progra
             attendeeEmail.EndsWith("@fail.test", StringComparison.OrdinalIgnoreCase)
                 ? throw new InvalidOperationException("Simulated confirmation failure.")
                 : Task.CompletedTask;
+    }
+
+    private sealed class TestGeocodingService : IGeocodingService
+    {
+        public Task<Coordinates?> GeocodeAsync(string address, CancellationToken cancellationToken = default) =>
+            Task.FromResult<Coordinates?>(address.Contains("Kyiv", StringComparison.OrdinalIgnoreCase) ? new Coordinates(50.4501, 30.5234)
+                : address.Contains("Kharkiv", StringComparison.OrdinalIgnoreCase) ? new Coordinates(49.9935, 36.2304)
+                : null);
+    }
+
+    private sealed class TestWeatherForecastService : IWeatherForecastService
+    {
+        public Task<WeatherForecastDto?> GetDailyForecastAsync(Coordinates coordinates, DateOnly date, CancellationToken cancellationToken = default) =>
+            Task.FromResult<WeatherForecastDto?>(new WeatherForecastDto(date, 21.5, 12.0, 10));
     }
 }

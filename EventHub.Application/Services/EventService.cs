@@ -7,7 +7,13 @@ using EventHub.Domain.Interfaces;
 
 namespace EventHub.Application.Services;
 
-public sealed class EventService(IEventRepository repository, IEventQueries queries, ICoverImageStorage coverImageStorage, CoverImageUploadValidator coverImageUploadValidator)
+public sealed class EventService(
+    IEventRepository repository,
+    IEventQueries queries,
+    ICoverImageStorage coverImageStorage,
+    CoverImageUploadValidator coverImageUploadValidator,
+    IGeocodingService geocodingService,
+    IWeatherForecastService weatherForecastService)
 {
     public Task<PagedResult<EventDto>> GetPageAsync(EventQueryParameters parameters, CancellationToken ct) =>
         queries.GetPageAsync(parameters, ct);
@@ -21,7 +27,8 @@ public sealed class EventService(IEventRepository repository, IEventQueries quer
     public async Task<EventDetailDto> CreateAsync(CreateEventRequest request, CancellationToken ct)
     {
         await EnsureCategoryAsync(request.CategoryId, ct);
-        var item = new Event();
+        var coordinates = await geocodingService.GeocodeAsync(request.Location, ct);
+        var item = new Event { Latitude = coordinates?.Latitude, Longitude = coordinates?.Longitude };
         Apply(item, request);
         await repository.AddAsync(item, ct);
         return await GetByIdAsync(item.Id, ct);
@@ -30,7 +37,14 @@ public sealed class EventService(IEventRepository repository, IEventQueries quer
     public async Task<EventDetailDto> UpdateAsync(int id, CreateEventRequest request, CancellationToken ct)
     {
         await EnsureCategoryAsync(request.CategoryId, ct);
-        var item = new Event { Id = id };
+        var existing = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        var item = new Event { Id = id, Latitude = existing.Latitude, Longitude = existing.Longitude };
+        if (!AddressNormalizer.AreEquivalent(existing.Location, request.Location))
+        {
+            var coordinates = await geocodingService.GeocodeAsync(request.Location, ct);
+            item.Latitude = coordinates?.Latitude;
+            item.Longitude = coordinates?.Longitude;
+        }
         Apply(item, request);
         if (!await repository.UpdateAsync(item, ct)) throw NotFound(id);
         return await GetByIdAsync(id, ct);
@@ -91,12 +105,23 @@ public sealed class EventService(IEventRepository repository, IEventQueries quer
             throw new ValidationException($"Category with id '{categoryId}' does not exist.");
     }
 
+    public async Task<WeatherForecastDto> GetWeatherAsync(int id, CancellationToken ct)
+    {
+        var eventItem = await repository.GetByIdAsync(id, ct) ?? throw NotFound(id);
+        if (eventItem.Latitude is null || eventItem.Longitude is null)
+            throw new NotFoundException($"Event with id '{id}' does not have coordinates.");
+
+        var date = DateOnly.FromDateTime(eventItem.Date.UtcDateTime);
+        return await weatherForecastService.GetDailyForecastAsync(new Coordinates(eventItem.Latitude.Value, eventItem.Longitude.Value), date, ct)
+            ?? throw new NotFoundException($"Weather forecast for {date:yyyy-MM-dd} is not available yet.");
+    }
+
     private static void Apply(Event item, CreateEventRequest r)
     {
         item.Title = r.Title.Trim();
         item.Description = r.Description;
         item.Location = r.Location.Trim();
-        item.Date = r.Date;
+        item.Date = r.Date.ToUniversalTime();
         item.Capacity = r.Capacity;
         item.Organizer = r.Organizer.Trim();
         item.CategoryId = r.CategoryId;

@@ -22,6 +22,8 @@ public sealed class EventRepository(AppDbContext db) : IEventRepository
         existing.Title = eventItem.Title;
         existing.Description = eventItem.Description;
         existing.Location = eventItem.Location;
+        existing.Latitude = eventItem.Latitude;
+        existing.Longitude = eventItem.Longitude;
         existing.Date = eventItem.Date;
         existing.Capacity = eventItem.Capacity;
         existing.Organizer = eventItem.Organizer;

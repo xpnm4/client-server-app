@@ -6,6 +6,7 @@ using EventHub.Application.Interfaces;
 using EventHub.Application.Services;
 using EventHub.Application.Validation;
 using EventHub.Domain.Interfaces;
+using EventHub.Infrastructure.ExternalServices;
 using EventHub.Infrastructure.Persistence;
 using EventHub.Infrastructure.Persistence.Queries;
 using EventHub.Infrastructure.Persistence.Repositories;
@@ -68,6 +69,38 @@ builder.Services.Configure<FormOptions>(options =>
     var maxFileSizeMb = builder.Configuration.GetValue<int?>($"{FileStorageOptions.SectionName}:MaxFileSizeMb") ?? 5;
     options.MultipartBodyLengthLimit = maxFileSizeMb * 1024L * 1024L;
 });
+builder.Services
+    .AddOptions<GeocodingOptions>()
+    .Bind(builder.Configuration.GetSection(GeocodingOptions.SectionName))
+    .Validate(options => IsHttpsUrl(options.BaseUrl), "Geocoding:BaseUrl must be an absolute HTTPS URL.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.ApiKey), "Geocoding:ApiKey is required.")
+    .Validate(options => options.TimeoutSeconds is > 0 and <= 60, "Geocoding:TimeoutSeconds must be between 1 and 60.")
+    .Validate(options => options.CacheDurationMinutes > 0 && options.NegativeCacheDurationMinutes > 0 && options.CacheSize > 0,
+        "Geocoding cache settings must be positive.")
+    .ValidateOnStart();
+builder.Services
+    .AddOptions<WeatherOptions>()
+    .Bind(builder.Configuration.GetSection(WeatherOptions.SectionName))
+    .Validate(options => IsHttpsUrl(options.BaseUrl), "Weather:BaseUrl must be an absolute HTTPS URL.")
+    .Validate(options => options.TimeoutSeconds is > 0 and <= 60, "Weather:TimeoutSeconds must be between 1 and 60.")
+    .Validate(options => options.CacheDurationMinutes > 0, "Weather:CacheDurationMinutes must be positive.")
+    .ValidateOnStart();
+builder.Services.AddMemoryCache(options =>
+    options.SizeLimit = builder.Configuration.GetValue<long?>($"{GeocodingOptions.SectionName}:CacheSize") ?? 1_000);
+builder.Services.AddHttpClient<IGeocodingService, GeoapifyGeocodingService>((serviceProvider, client) =>
+{
+    var options = serviceProvider.GetRequiredService<IOptions<GeocodingOptions>>().Value;
+    client.BaseAddress = new Uri(options.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("EventHub/1.0");
+});
+builder.Services.AddHttpClient<IWeatherForecastService, OpenMeteoWeatherForecastService>((serviceProvider, client) =>
+{
+    var options = serviceProvider.GetRequiredService<IOptions<WeatherOptions>>().Value;
+    client.BaseAddress = new Uri(options.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("EventHub/1.0");
+});
 builder.Services.AddSingleton<ICoverImageStorage, LocalCoverImageStorage>();
 builder.Services.AddSingleton(serviceProvider =>
     new CoverImageUploadValidator(serviceProvider.GetRequiredService<IOptions<FileStorageOptions>>().Value.MaxFileSizeMb));
@@ -102,5 +135,8 @@ app.UseStaticFiles();
 app.MapControllers();
 
 app.Run();
+
+static bool IsHttpsUrl(string value) =>
+    Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
 public partial class Program;

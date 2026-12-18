@@ -141,4 +141,17 @@ public sealed class EventsController(EventService service) : ControllerBase
         await service.DeleteAsync(id, ct);
         return NoContent();
     }
+
+    /// <summary>Повертає прогноз погоди на день події (Open-Meteo).</summary>
+    /// <param name="id">Ідентифікатор події.</param>
+    /// <param name="ct">Токен скасування запиту.</param>
+    /// <response code="200">Прогноз на дату події.</response>
+    /// <response code="404">Подію не знайдено, у неї немає координат або прогноз на цю дату ще недоступний.</response>
+    /// <response code="503">Сервіс погоди тимчасово недоступний.</response>
+    [HttpGet("{id:int}/weather")]
+    [ProducesResponseType<WeatherForecastDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    public async Task<ActionResult<WeatherForecastDto>> GetWeather(int id, CancellationToken ct) =>
+        Ok(await service.GetWeatherAsync(id, ct));
 }
