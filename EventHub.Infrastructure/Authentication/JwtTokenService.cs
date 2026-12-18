@@ -11,7 +11,7 @@ namespace EventHub.Infrastructure.Authentication;
 
 public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 {
-    public TokenResponse GenerateAccessToken(User user)
+    public AccessTokenResult GenerateAccessToken(User user)
     {
         var settings = options.Value;
         var now = DateTime.UtcNow;
@@ -32,6 +32,6 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             expires: now.AddMinutes(settings.ExpiryMinutes),
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
 
-        return new TokenResponse(new JwtSecurityTokenHandler().WriteToken(token), settings.ExpiryMinutes * 60);
+        return new AccessTokenResult(new JwtSecurityTokenHandler().WriteToken(token), settings.ExpiryMinutes * 60);
     }
 }

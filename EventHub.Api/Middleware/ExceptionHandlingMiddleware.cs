@@ -29,6 +29,7 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
             ValidationException => (StatusCodes.Status422UnprocessableEntity, "Business rule violation"),
             InvalidFileUploadException => (StatusCodes.Status400BadRequest, "Invalid cover image"),
             InvalidCredentialsException => (StatusCodes.Status401Unauthorized, "Invalid credentials"),
+            InvalidRefreshTokenException => (StatusCodes.Status401Unauthorized, "Invalid refresh token"),
             ExternalServiceUnavailableException => (StatusCodes.Status503ServiceUnavailable, "External service unavailable"),
             EventAlreadyStartedException => (StatusCodes.Status422UnprocessableEntity, "Registration closed"),
             _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred")
